@@ -10,7 +10,7 @@ import { depotImmeublesDemo, type Immeuble, type TypeBien } from "@/lib/donnees/
 import { depotProprietairesDemo } from "@/lib/donnees/proprietaires";
 import type { Proprietaire } from "@/lib/donnees/proprietaires";
 
-const formulaireVide = { nom: "", type: "Résidentiel" as TypeBien, adresse: "", ville: "", proprietaireId: "", nombreUnites: "1", statut: "Actif" as Immeuble["statut"] };
+const formulaireVide = { nom: "", type: "Résidentiel" as TypeBien, adresse: "", ville: "", referenceTitreFoncier: "", proprietaireId: "", nombreUnites: "1", statut: "Actif" as Immeuble["statut"] };
 
 export default function PageImmeubles() {
   const [immeubles, setImmeubles] = useState<Immeuble[]>([]);
@@ -53,7 +53,7 @@ export default function PageImmeubles() {
     const terme = recherche.trim().toLocaleLowerCase("fr");
     const proprietaire = proprietaires.find((p) => p.id === bien.proprietaireId)?.nom ?? "";
     return (filtreType === "Tous" || bien.type === filtreType) &&
-      (!terme || [bien.nom, bien.adresse, bien.ville, proprietaire].some((v) => v.toLocaleLowerCase("fr").includes(terme)));
+      (!terme || [bien.nom, bien.adresse, bien.ville, bien.referenceTitreFoncier ?? "", proprietaire].some((v) => v.toLocaleLowerCase("fr").includes(terme)));
   }), [immeubles, proprietaires, recherche, filtreType]);
 
   const ouvrirCreation = () => {
@@ -63,15 +63,15 @@ export default function PageImmeubles() {
   };
   const ouvrirEdition = (bien: Immeuble) => {
     setEditionId(bien.id);
-    setFormulaire({ nom: bien.nom, type: bien.type, adresse: bien.adresse, ville: bien.ville, proprietaireId: String(bien.proprietaireId), nombreUnites: String(bien.nombreUnites), statut: bien.statut });
+    setFormulaire({ nom: bien.nom, type: bien.type, adresse: bien.adresse, ville: bien.ville, referenceTitreFoncier: bien.referenceTitreFoncier ?? "", proprietaireId: String(bien.proprietaireId), nombreUnites: String(bien.nombreUnites), statut: bien.statut });
     setModalOuvert(true);
   };
   const exporterImmeubles = () => {
     exporterCsv({
       nomFichier: "cofis-immeubles-demo.csv",
-      entetes: ["Nom", "Type", "Adresse", "Ville", "Propriétaire", "Nombre d'unités déclaré", "Statut déclaré"],
+      entetes: ["Nom", "Type", "Adresse", "Ville", "Référence du titre foncier", "Propriétaire", "Nombre d'unités déclaré", "Statut déclaré"],
       lignes: immeublesFiltres.map((bien) => [
-        bien.nom, bien.type, bien.adresse, bien.ville, nomProprietaire(bien.proprietaireId), bien.nombreUnites, bien.statut
+        bien.nom, bien.type, bien.adresse, bien.ville, bien.referenceTitreFoncier ?? "", nomProprietaire(bien.proprietaireId), bien.nombreUnites, bien.statut
       ])
     });
   };
@@ -81,6 +81,7 @@ export default function PageImmeubles() {
     const nom = formulaire.nom.trim();
     const adresse = formulaire.adresse.trim();
     const ville = formulaire.ville.trim();
+    const referenceTitreFoncier = formulaire.referenceTitreFoncier.trim();
     const nombreUnites = Number(formulaire.nombreUnites);
     const proprietaireId = Number(formulaire.proprietaireId);
     if (!nom || !adresse || !ville) {
@@ -95,7 +96,7 @@ export default function PageImmeubles() {
       setErreurFormulaire("Sélectionnez un propriétaire existant dans le registre.");
       return;
     }
-    const donnees: Immeuble = { id: editionId ?? Date.now(), nom, type: formulaire.type, adresse, ville, proprietaireId, nombreUnites, statut: formulaire.statut };
+    const donnees: Immeuble = { id: editionId ?? Date.now(), nom, type: formulaire.type, adresse, ville, referenceTitreFoncier: referenceTitreFoncier || undefined, proprietaireId, nombreUnites, statut: formulaire.statut };
     setImmeubles((liste) => editionId === null ? [donnees, ...liste] : liste.map((bien) => bien.id === editionId ? donnees : bien));
     setErreurFormulaire("");
     setModalOuvert(false);
@@ -124,11 +125,11 @@ export default function PageImmeubles() {
         <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5"><div><h3 className="text-sm font-bold text-slate-900">Répertoire des immeubles</h3><p className="mt-1 text-xs text-slate-400">{immeublesFiltres.length} résultat(s)</p></div><div className="flex items-center gap-3"><button type="button" onClick={exporterImmeubles} disabled={immeublesFiltres.length === 0} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40" title="Exporter les immeubles filtrés au format CSV"><Download size={14}/> Exporter CSV</button><Layers3 size={19} className="text-slate-400"/></div></div>
           <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative w-full sm:max-w-sm"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher un immeuble, une ville, un propriétaire..." className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs outline-none focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"/></div>
+            <div className="relative w-full sm:max-w-sm"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="Rechercher un immeuble, une ville, un titre foncier, un propriétaire..." className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-xs outline-none focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"/></div>
             <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">{(["Tous", "Résidentiel", "Commercial", "Mixte"] as const).map((t) => <button key={t} onClick={() => setFiltreType(t)} className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold ${filtreType === t ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>{t}</button>)}</div>
           </div>
           <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left"><thead className="bg-slate-50/80"><tr className="text-[10px] font-semibold uppercase tracking-wider text-slate-400"><th className="px-5 py-3">Immeuble</th><th className="px-4 py-3">Localisation</th><th className="px-4 py-3">Propriétaire</th><th className="px-4 py-3">Unités</th><th className="px-4 py-3">Type</th><th className="px-5 py-3 text-right">Action</th></tr></thead><tbody className="divide-y divide-slate-100">
-            {immeublesFiltres.map((bien) => <tr key={bien.id} className="hover:bg-slate-50/70"><td className="px-5 py-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Building2 size={18}/></span><div><p className="text-xs font-semibold text-slate-800">{bien.nom}</p><p className="mt-1 text-[10px] text-slate-400">{bien.statut} · Réf. IMM-{String(bien.id).slice(-4)}</p></div></div></td><td className="px-4 py-4"><p className="flex items-center gap-1.5 text-[11px] text-slate-600"><MapPin size={12}/>{bien.adresse}</p><p className="mt-1 pl-4 text-[10px] text-slate-400">{bien.ville}</p></td><td className="px-4 py-4 text-xs text-slate-600">{nomProprietaire(bien.proprietaireId)}</td><td className="px-4 py-4 text-xs font-semibold text-slate-700">{bien.nombreUnites}</td><td className="px-4 py-4"><span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700">{bien.type}</span></td><td className="px-5 py-4 text-right"><button onClick={() => ouvrirEdition(bien)} aria-label={`Modifier ${bien.nom}`} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-blue-700"><Pencil size={16}/></button></td></tr>)}
+            {immeublesFiltres.map((bien) => <tr key={bien.id} className="hover:bg-slate-50/70"><td className="px-5 py-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Building2 size={18}/></span><div><p className="text-xs font-semibold text-slate-800">{bien.nom}</p><p className="mt-1 text-[10px] text-slate-400">{bien.statut} · Réf. IMM-{String(bien.id).slice(-4)}</p>{bien.referenceTitreFoncier && <p className="mt-1 text-[10px] text-slate-500">Titre foncier : {bien.referenceTitreFoncier}</p>}</div></div></td><td className="px-4 py-4"><p className="flex items-center gap-1.5 text-[11px] text-slate-600"><MapPin size={12}/>{bien.adresse}</p><p className="mt-1 pl-4 text-[10px] text-slate-400">{bien.ville}</p></td><td className="px-4 py-4 text-xs text-slate-600">{nomProprietaire(bien.proprietaireId)}</td><td className="px-4 py-4 text-xs font-semibold text-slate-700">{bien.nombreUnites}</td><td className="px-4 py-4"><span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700">{bien.type}</span></td><td className="px-5 py-4 text-right"><button onClick={() => ouvrirEdition(bien)} aria-label={`Modifier ${bien.nom}`} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-blue-700"><Pencil size={16}/></button></td></tr>)}
             {immeublesFiltres.length === 0 && <tr><td colSpan={6} className="px-5 py-14 text-center"><Building2 className="mx-auto text-slate-300" size={24}/><p className="mt-3 text-sm font-semibold text-slate-700">Aucun immeuble trouvé</p><p className="mt-1 text-xs text-slate-400">Modifiez votre recherche ou ajoutez un immeuble.</p></td></tr>}
           </tbody></table></div>
           <div className="border-t border-slate-100 px-5 py-3 text-[10px] text-slate-400">Les données sont fictives et stockées localement dans ce navigateur.</div>
@@ -144,6 +145,7 @@ export default function PageImmeubles() {
             <div className="grid gap-4 sm:grid-cols-2"><div><label htmlFor="type-immeuble" className="mb-1.5 block text-xs font-semibold text-slate-700">Type de bien</label><select id="type-immeuble" value={formulaire.type} onChange={(e) => setFormulaire({...formulaire, type:e.target.value as TypeBien})} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option>Résidentiel</option><option>Commercial</option><option>Mixte</option></select></div><div><label htmlFor="unites-immeuble" className="mb-1.5 block text-xs font-semibold text-slate-700">Nombre d'unités</label><input id="unites-immeuble" type="number" min="0" step="1" required value={formulaire.nombreUnites} onChange={(e) => setFormulaire({...formulaire, nombreUnites:e.target.value})} className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/></div></div>
             <div><label htmlFor="adresse-immeuble" className="mb-1.5 block text-xs font-semibold text-slate-700">Adresse / quartier *</label><input id="adresse-immeuble" required value={formulaire.adresse} onChange={(e) => setFormulaire({...formulaire, adresse:e.target.value})} placeholder="Ex. : Bastos, derrière l'ambassade..." className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/></div>
             <div className="grid gap-4 sm:grid-cols-2"><div><label htmlFor="ville-immeuble" className="mb-1.5 block text-xs font-semibold text-slate-700">Ville *</label><input id="ville-immeuble" required value={formulaire.ville} onChange={(e) => setFormulaire({...formulaire, ville:e.target.value})} placeholder="Yaoundé" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm"/></div><div><label htmlFor="proprietaire-immeuble" className="mb-1.5 block text-xs font-semibold text-slate-700">Propriétaire *</label><select id="proprietaire-immeuble" required value={formulaire.proprietaireId} onChange={(e) => setFormulaire({...formulaire, proprietaireId:e.target.value})} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="">Sélectionner</option>{proprietaires.map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}</select></div></div>
+            <div><label htmlFor="titre-foncier-immeuble" className="mb-1.5 block text-xs font-semibold text-slate-700">Référence du titre foncier</label><input id="titre-foncier-immeuble" value={formulaire.referenceTitreFoncier} onChange={(e) => setFormulaire({...formulaire, referenceTitreFoncier:e.target.value})} placeholder="Numéro ou référence du titre foncier (facultatif)" className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50"/><p className="mt-1 text-[10px] text-slate-400">Facultatif si le document ou sa référence n'est pas encore disponible.</p></div>
             {erreurFormulaire && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{erreurFormulaire}</p>}
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => { setModalOuvert(false); setErreurFormulaire(""); }} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600">Annuler</button><button type="submit" className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">{editionId === null ? "Ajouter l'immeuble" : "Enregistrer les modifications"}</button></div>
           </form>
