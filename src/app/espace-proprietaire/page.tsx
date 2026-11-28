@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Building2, FileText, MapPin, ShieldCheck, Users, Wrench } from "lucide-react";
+import { Building2, FileText, MapPin, ShieldCheck, Users, Wrench } from "lucide-react";
 import { depotProprietairesDemo, type Proprietaire } from "@/lib/donnees/proprietaires";
 import { depotImmeublesDemo, type Immeuble } from "@/lib/donnees/immeubles";
 import { depotUnitesDemo, type Unite } from "@/lib/donnees/unites";
