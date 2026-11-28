@@ -8,6 +8,8 @@ export interface Immeuble {
   type: TypeBien;
   adresse: string;
   ville: string;
+  /** Référence du titre foncier, facultative tant que l'information n'est pas disponible. */
+  referenceTitreFoncier?: string;
   proprietaireId: number;
   nombreUnites: number;
   statut: "Actif" | "Inactif";
@@ -28,6 +30,7 @@ function estImmeuble(valeur: unknown): valeur is Immeuble {
     (element.type === "Résidentiel" || element.type === "Commercial" || element.type === "Mixte") &&
     typeof element.adresse === "string" &&
     typeof element.ville === "string" &&
+    (element.referenceTitreFoncier === undefined || typeof element.referenceTitreFoncier === "string") &&
     Number.isSafeInteger(element.proprietaireId) &&
     Number.isSafeInteger(element.nombreUnites) &&
     Number(element.nombreUnites) >= 0 &&
