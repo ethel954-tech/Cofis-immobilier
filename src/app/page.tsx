@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Building2, ClipboardCheck, FileText, Headphones, KeyRound, ShieldCheck, Sparkles, Wrench } from "lucide-react";
+import { ArrowRight, Building2, FileText, Headphones, KeyRound, ShieldCheck, Sparkles, Wrench } from "lucide-react";
 
 const services=[{I:Building2,t:"Gestion de patrimoine",d:"Un suivi clair de vos immeubles, logements et informations essentielles."},{I:KeyRound,t:"Gestion locative",d:"Un accompagnement structuré des dossiers locataires et des contrats."},{I:Wrench,t:"Suivi et maintenance",d:"Les demandes et interventions sont centralisées pour un meilleur suivi."}];
 
