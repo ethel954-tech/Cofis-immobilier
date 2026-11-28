@@ -1,31 +1,27 @@
 "use client";
 
-/* eslint react/no-unescaped-entities: "off" -- Apostrophes françaises dans les libellés JSX. */
-
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
+  ArrowUpRight,
   Building2,
+  CheckCircle2,
+  CircleAlert,
   FileText,
   Home,
-  Users,
-  Wallet,
-  ArrowUpRight,
-  CircleAlert,
-  ClipboardList,
+  MapPin,
+  Plus,
   UserRound,
-  Layers3,
+  Users,
   Wrench
 } from "lucide-react";
 import { CadreApplication } from "@/components/layout/CadreApplication";
-
 import { depotProprietairesDemo, type Proprietaire } from "@/lib/donnees/proprietaires";
 import { depotImmeublesDemo, type Immeuble } from "@/lib/donnees/immeubles";
 import { depotUnitesDemo, type Unite } from "@/lib/donnees/unites";
 import { depotLocatairesDemo, type Locataire } from "@/lib/donnees/locataires";
 import { depotBauxDemo, type Bail } from "@/lib/donnees/baux";
-import { depotPaiementsDemo, type Paiement } from "@/lib/donnees/paiements";
-import { depotDepensesDemo, type Depense } from "@/lib/donnees/depenses";
 import { depotMaintenanceDemo, type Intervention } from "@/lib/donnees/maintenance";
 
 type DonneesTableau = {
@@ -34,8 +30,6 @@ type DonneesTableau = {
   unites: Unite[];
   locataires: Locataire[];
   baux: Bail[];
-  paiements: Paiement[];
-  depenses: Depense[];
   maintenance: Intervention[];
 };
 
@@ -45,226 +39,281 @@ const donneesVides: DonneesTableau = {
   unites: [],
   locataires: [],
   baux: [],
-  paiements: [],
-  depenses: [],
   maintenance: []
 };
 
-function nombreAvecStatut<T extends { statut: string }>(elements: T[], statut: string) {
+function compter<T extends { statut: string }>(elements: T[], statut: string) {
   return elements.filter((element) => element.statut === statut).length;
 }
 
 const raccourcis = [
-  { href: "/proprietaires", titre: "Propriétaires", description: "Gérer les fiches propriétaires", icone: UserRound },
-  { href: "/immeubles", titre: "Immeubles", description: "Consulter le patrimoine immobilier", icone: Building2 },
-  { href: "/unites", titre: "Unités", description: "Gérer appartements et locaux", icone: Home },
-  { href: "/locataires", titre: "Locataires", description: "Consulter les dossiers locataires", icone: Users },
-  { href: "/baux", titre: "Baux", description: "Suivre les contrats déclarés", icone: FileText },
-  { href: "/maintenance", titre: "Maintenance", description: "Suivre les signalements d’intervention", icone: Wrench },
-  { href: "/paiements", titre: "Paiements", description: "Consulter le registre des paiements", icone: Wallet },
-  { href: "/depenses", titre: "Dépenses", description: "Consulter le registre des dépenses", icone: ClipboardList },
-  { href: "/rapports", titre: "Rapports", description: "Consulter les synthèses de démonstration", icone: ClipboardList }
+  { href: "/proprietaires", titre: "Propriétaires", description: "Fiches et coordonnées", icone: UserRound },
+  { href: "/immeubles", titre: "Immeubles", description: "Patrimoine immobilier", icone: Building2 },
+  { href: "/unites", titre: "Unités", description: "Appartements et locaux", icone: Home },
+  { href: "/locataires", titre: "Locataires", description: "Dossiers et statuts", icone: Users },
+  { href: "/baux", titre: "Baux", description: "Contrats enregistrés", icone: FileText },
+  { href: "/maintenance", titre: "Maintenance", description: "Interventions signalées", icone: Wrench }
 ];
 
 export default function PageTableauDeBord() {
   const [donnees, setDonnees] = useState<DonneesTableau>(donneesVides);
   const [initialise, setInitialise] = useState(false);
+  const [erreur, setErreur] = useState(false);
 
   useEffect(() => {
+    let actif = true;
+
     void Promise.all([
       depotProprietairesDemo.lister(),
       depotImmeublesDemo.lister(),
       depotUnitesDemo.lister(),
       depotLocatairesDemo.lister(),
       depotBauxDemo.lister(),
-      depotPaiementsDemo.lister(),
-      depotDepensesDemo.lister(),
       depotMaintenanceDemo.lister()
-    ]).then(([proprietaires, immeubles, unites, locataires, baux, paiements, depenses, maintenance]) => {
-      setDonnees({ proprietaires, immeubles, unites, locataires, baux, paiements, depenses, maintenance });
-    }).finally(() => setInitialise(true));
+    ]).then(([proprietaires, immeubles, unites, locataires, baux, maintenance]) => {
+      if (!actif) return;
+      setDonnees({ proprietaires, immeubles, unites, locataires, baux, maintenance });
+    }).catch(() => {
+      if (actif) setErreur(true);
+    }).finally(() => {
+      if (actif) setInitialise(true);
+    });
+
+    return () => { actif = false; };
   }, []);
 
-  const interventionsOuvertes = useMemo(
-    () => donnees.maintenance.filter((item) => item.statut !== "Terminée"),
-    [donnees.maintenance]
-  );
-  const interventionsUrgentes = interventionsOuvertes.filter((item) => item.priorite === "Urgente");
-  const interventionsRecentes = [...interventionsOuvertes]
-    .filter((item) => typeof item.dateSignalement === "string" && typeof item.reference === "string")
-    .sort((a, b) => String(b.dateSignalement).localeCompare(String(a.dateSignalement)))
-    .slice(0, 3);
-
-  const indicateurs = useMemo(() => {
-    const unitesOccupees = nombreAvecStatut(donnees.unites, "Occupée");
-    const unitesDisponibles = nombreAvecStatut(donnees.unites, "Disponible");
-    const locatairesActifs = nombreAvecStatut(donnees.locataires, "Actif");
-
-    return [
-      { titre: "Propriétaires", valeur: donnees.proprietaires.length, detail: "Fiches enregistrées", icone: Users, couleur: "bg-blue-50 text-blue-700" },
-      { titre: "Immeubles", valeur: donnees.immeubles.length, detail: "Biens référencés", icone: Building2, couleur: "bg-indigo-50 text-indigo-700" },
-      { titre: "Unités", valeur: donnees.unites.length, detail: `${unitesOccupees} occupée(s) · ${unitesDisponibles} disponible(s)`, icone: Home, couleur: "bg-sky-50 text-sky-700" },
-      { titre: "Locataires actifs", valeur: locatairesActifs, detail: "Statut déclaré dans les fiches", icone: UserRound, couleur: "bg-violet-50 text-violet-700" }
-    ];
+  const stats = useMemo(() => {
+    const totalUnites = donnees.unites.length;
+    const occupees = compter(donnees.unites, "Occupée");
+    const disponibles = compter(donnees.unites, "Disponible");
+    const maintenanceUnites = compter(donnees.unites, "En maintenance");
+    const inactives = compter(donnees.unites, "Inactive");
+    const ouvertes = donnees.maintenance.filter((item) => item.statut !== "Terminée");
+    const urgentes = ouvertes.filter((item) => item.priorite === "Urgente");
+    return {
+      totalUnites,
+      occupees,
+      disponibles,
+      maintenanceUnites,
+      inactives,
+      tauxOccupation: totalUnites > 0 ? Math.round((occupees / totalUnites) * 100) : 0,
+      locatairesActifs: compter(donnees.locataires, "Actif"),
+      bauxActifs: compter(donnees.baux, "Actif"),
+      ouvertes,
+      urgentes
+    };
   }, [donnees]);
+
+  const repartitionVilles = useMemo(() => {
+    const villes = new Map<string, number>();
+    donnees.immeubles.forEach((immeuble) => {
+      const ville = immeuble.ville.trim() || "Ville non précisée";
+      villes.set(ville, (villes.get(ville) ?? 0) + 1);
+    });
+    return [...villes.entries()].sort((a, b) => b[1] - a[1]);
+  }, [donnees.immeubles]);
+
+  const interventionsAffichees = useMemo(
+    () => [...stats.ouvertes].sort((a, b) => {
+      if (a.priorite === "Urgente" && b.priorite !== "Urgente") return -1;
+      if (b.priorite === "Urgente" && a.priorite !== "Urgente") return 1;
+      return b.dateSignalement.localeCompare(a.dateSignalement);
+    }).slice(0, 4),
+    [stats.ouvertes]
+  );
+
+  const cartesIndicateurs = [
+    { titre: "Propriétaires", valeur: donnees.proprietaires.length, note: "Dossiers enregistrés", icone: Users, couleur: "bg-blue-50 text-blue-700" },
+    { titre: "Immeubles", valeur: donnees.immeubles.length, note: "Biens référencés", icone: Building2, couleur: "bg-indigo-50 text-indigo-700" },
+    { titre: "Unités", valeur: stats.totalUnites, note: `${stats.occupees} occupée(s) · ${stats.disponibles} disponible(s)`, icone: Home, couleur: "bg-sky-50 text-sky-700" },
+    { titre: "Locataires actifs", valeur: stats.locatairesActifs, note: "Selon le statut déclaré", icone: UserRound, couleur: "bg-violet-50 text-violet-700" }
+  ];
 
   return (
     <CadreApplication>
-      <div className="space-y-7">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-blue-700">Espace de travail COFIS</p>
-            <h2 className="mt-2 max-w-2xl text-2xl font-bold tracking-tight text-slate-900 md:text-[30px]">Vue d'ensemble de votre activité.</h2>
-            <p className="mt-2 text-sm text-slate-500">Retrouvez les principaux volumes de votre gestion immobilière.</p>
+      <div className="space-y-6 pb-8">
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 px-6 py-7 text-white shadow-lg shadow-blue-950/10 sm:px-8 sm:py-8">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[36px] border-white/5" />
+          <div className="pointer-events-none absolute -bottom-32 right-1/4 h-64 w-64 rounded-full bg-blue-400/10 blur-3xl" />
+          <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div className="max-w-2xl">
+              <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-blue-200">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                COFIS IMMOBILIER
+                <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[10px] tracking-normal text-blue-100">Espace Direction</span>
+              </div>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Vue d’ensemble du patrimoine</h1>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100/80">Un aperçu des biens, des unités, des dossiers locataires et des opérations à suivre.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/immeubles" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-blue-950 shadow-sm transition hover:bg-blue-50">
+                <Plus size={15} /> Ajouter un immeuble
+              </Link>
+              <Link href="/unites" className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/15">
+                Voir les unités <ArrowUpRight size={14} />
+              </Link>
+            </div>
           </div>
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-semibold text-amber-800">Démonstration locale</span>
+        </section>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">Indicateurs clés</h2>
+            <p className="mt-1 text-xs text-slate-500">Volumes issus des registres de démonstration.</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-semibold text-amber-800">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Données locales de démonstration
+          </span>
         </div>
 
-        <section aria-label="Indicateurs du patrimoine" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {indicateurs.map((indicateur) => {
+        {erreur && (
+          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+            Certaines données n’ont pas pu être chargées. Actualisez la page pour réessayer.
+          </div>
+        )}
+
+        <section aria-label="Indicateurs clés" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {cartesIndicateurs.map((indicateur) => {
             const Icone = indicateur.icone;
             return (
-              <article key={indicateur.titre} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-200/40">
+              <article key={indicateur.titre} className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                 <div className="flex items-center justify-between">
-                  <p className="text-[13px] font-medium text-slate-500">{indicateur.titre}</p>
+                  <p className="text-xs font-medium text-slate-500">{indicateur.titre}</p>
                   <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${indicateur.couleur}`}><Icone size={18} strokeWidth={1.8} /></span>
                 </div>
-                <p className="mt-5 text-3xl font-bold tracking-tight text-slate-900">{initialise ? indicateur.valeur : "—"}</p>
-                <p className="mt-1 text-xs text-slate-400">{indicateur.detail}</p>
+                <p className="mt-5 text-3xl font-semibold tracking-tight text-slate-950">{initialise ? indicateur.valeur : "—"}</p>
+                <p className="mt-1 text-[11px] text-slate-400">{initialise ? indicateur.note : "Chargement…"}</p>
               </article>
             );
           })}
         </section>
 
-        <section className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
-          <article className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-200/40">
+        <section className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
+          <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Suivi des dossiers</h3>
-                <p className="mt-1 text-xs text-slate-500">État des données actuellement enregistrées dans ce navigateur</p>
+                <h2 className="text-sm font-semibold text-slate-900">Occupation des unités</h2>
+                <p className="mt-1 text-xs text-slate-500">Répartition selon le statut enregistré dans chaque fiche.</p>
               </div>
-              <Layers3 size={19} className="text-slate-400" />
+              <Link href="/unites" className="text-xs font-semibold text-blue-700 hover:text-blue-900">Gérer les unités <ArrowUpRight size={13} className="ml-1 inline" /></Link>
             </div>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl bg-slate-50 p-4">
-                <p className="text-xs text-slate-500">Baux enregistrés</p>
-                <p className="mt-2 text-2xl font-bold text-slate-900">{initialise ? donnees.baux.length : "—"}</p>
-                <p className="mt-1 text-[11px] text-slate-400">{initialise ? `${nombreAvecStatut(donnees.baux, "Actif")} actif(s) selon le statut saisi` : "Chargement des données"}</p>
+            <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
+              <div className="flex shrink-0 items-center justify-center">
+                <div className="relative flex h-36 w-36 items-center justify-center rounded-full" style={{ background: `conic-gradient(#2563eb 0% ${initialise ? stats.tauxOccupation : 0}%, #e2e8f0 ${initialise ? stats.tauxOccupation : 0}% 100%)` }}>
+                  <div className="flex h-28 w-28 flex-col items-center justify-center rounded-full bg-white">
+                    <span className="text-3xl font-semibold tracking-tight text-slate-950">{initialise ? `${stats.tauxOccupation}%` : "—"}</span>
+                    <span className="mt-0.5 text-[10px] text-slate-400">occupées</span>
+                  </div>
+                </div>
               </div>
-              <div className="rounded-xl bg-slate-50 p-4">
-                <p className="text-xs text-slate-500">Unités référencées</p>
-                <p className="mt-2 text-2xl font-bold text-slate-900">{initialise ? donnees.unites.length : "—"}</p>
-                <p className="mt-1 text-[11px] text-slate-400">{initialise ? `${nombreAvecStatut(donnees.unites, "En maintenance")} en maintenance selon le statut saisi` : "Chargement des données"}</p>
+              <div className="min-w-0 flex-1 space-y-4">
+                {[
+                  { label: "Occupées", valeur: stats.occupees, couleur: "#2563eb" },
+                  { label: "Disponibles", valeur: stats.disponibles, couleur: "#0ea5e9" },
+                  { label: "En maintenance", valeur: stats.maintenanceUnites, couleur: "#d97706" },
+                  { label: "Inactives", valeur: stats.inactives, couleur: "#94a3b8" }
+                ].map((ligne) => (
+                  <div key={ligne.label}>
+                    <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                      <span className="flex items-center gap-2 text-slate-600"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: ligne.couleur }} />{ligne.label}</span>
+                      <strong className="font-semibold tabular-nums text-slate-900">{initialise ? ligne.valeur : "—"}</strong>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full transition-all duration-700" style={{ width: initialise && stats.totalUnites > 0 ? `${(ligne.valeur / stats.totalUnites) * 100}%` : "0%", backgroundColor: ligne.couleur }} />
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-              <p className="text-[11px] text-slate-400">Les chiffres sont lus depuis le stockage local de ce navigateur.</p>
-              <Link href="/baux" className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-800">Voir les baux <ArrowUpRight size={14} /></Link>
-            </div>
+            <p className="mt-5 border-t border-slate-100 pt-4 text-[10px] leading-5 text-slate-400">Le taux est calculé uniquement à partir des unités présentes dans le registre local. Les unités inactives restent distinctes des unités disponibles.</p>
           </article>
 
-          <article className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-200/40">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 rounded-xl bg-amber-50 p-2.5 text-amber-700"><CircleAlert size={18} /></span>
+          <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Données financières non disponibles</h3>
-                <p className="mt-2 text-xs leading-5 text-slate-500">Les registres de paiements et de dépenses sont disponibles en démonstration. Les échéances, affectations, impayés, soldes et reversements ne sont pas calculés tant que les règles métier ne sont pas approuvées.</p>
+                <h2 className="text-sm font-semibold text-slate-900">Patrimoine par ville</h2>
+                <p className="mt-1 text-xs text-slate-500">Nombre d’immeubles référencés.</p>
               </div>
+              <MapPin size={18} className="text-slate-400" />
             </div>
-            <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-blue-800"><Wallet size={15} /> Prochaine étape métier</div>
-              <p className="mt-2 text-[11px] leading-5 text-slate-600">Les paiements et dépenses peuvent être consultés dans leurs registres. Définir les échéances, affectations, règles de validation et rapprochements avant d'afficher des indicateurs financiers fiables.</p>
+            <div className="mt-5 space-y-4">
+              {initialise && repartitionVilles.length > 0 ? repartitionVilles.map(([ville, nombre]) => (
+                <div key={ville}>
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-medium text-slate-700">{ville}</span>
+                    <span className="tabular-nums text-slate-500">{nombre} immeuble(s)</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-indigo-500" style={{ width: `${(nombre / Math.max(...repartitionVilles.map((item) => item[1]))) * 100}%` }} />
+                  </div>
+                </div>
+              )) : <p className="rounded-xl bg-slate-50 p-4 text-xs text-slate-500">{initialise ? "Aucun immeuble enregistré." : "Chargement…"}</p>}
+            </div>
+            <div className="mt-5 border-t border-slate-100 pt-4">
+              <div className="flex items-center justify-between text-xs"><span className="text-slate-500">Baux au statut actif</span><strong className="text-slate-900">{initialise ? stats.bauxActifs : "—"}</strong></div>
+              <div className="mt-3 flex items-center justify-between text-xs"><span className="text-slate-500">Total des dossiers locataires</span><strong className="text-slate-900">{initialise ? donnees.locataires.length : "—"}</strong></div>
             </div>
           </article>
         </section>
 
-        <section className="grid gap-5 xl:grid-cols-[1.2fr_1fr]">
-          <article className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-200/40">
+        <section className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
+          <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Interventions à suivre</h3>
-                <p className="mt-1 text-xs text-slate-500">Signalements non terminés dans le registre local</p>
+                <h2 className="text-sm font-semibold text-slate-900">Interventions à suivre</h2>
+                <p className="mt-1 text-xs text-slate-500">Les signalements urgents apparaissent en priorité.</p>
               </div>
-              <Link href="/maintenance" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-800">Ouvrir le registre <ArrowUpRight size={14} /></Link>
+              <Link href="/maintenance" className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900">Ouvrir le registre <ArrowRight size={14} /></Link>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-slate-50 p-4">
-                <p className="text-xs text-slate-500">Ouvertes</p>
-                <p className="mt-2 text-2xl font-bold text-slate-900">{initialise ? interventionsOuvertes.length : "—"}</p>
+                <p className="text-[11px] text-slate-500">Non terminées</p>
+                <p className="mt-1 text-2xl font-semibold text-slate-950">{initialise ? stats.ouvertes.length : "—"}</p>
               </div>
-              <div className="rounded-xl bg-amber-50/70 p-4">
-                <p className="text-xs text-amber-800">Priorité urgente</p>
-                <p className="mt-2 text-2xl font-bold text-amber-900">{initialise ? interventionsUrgentes.length : "—"}</p>
+              <div className="rounded-xl bg-amber-50 p-4">
+                <p className="text-[11px] text-amber-800">Priorité urgente</p>
+                <p className="mt-1 text-2xl font-semibold text-amber-950">{initialise ? stats.urgentes.length : "—"}</p>
               </div>
             </div>
-            {initialise && interventionsRecentes.length > 0 ? (
-              <ul className="mt-4 divide-y divide-slate-100">
-                {interventionsRecentes.map((item, index) => (
-                  <li key={String(item.id ?? item.reference ?? index)} className="flex items-start justify-between gap-3 py-3">
+            {initialise && interventionsAffichees.length > 0 ? (
+              <ul className="mt-3 divide-y divide-slate-100">
+                {interventionsAffichees.map((item) => (
+                  <li key={item.id} className="flex items-start justify-between gap-3 py-3">
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-slate-800">{String(item.reference)}</p>
-                      <p className="mt-1 truncate text-[11px] text-slate-500">{String(item.immeuble ?? "Immeuble non précisé")} · {String(item.logement ?? "Zone non précisée")}</p>
+                      <p className="truncate text-xs font-semibold text-slate-800">{item.reference} <span className="font-normal text-slate-400">· {item.categorie}</span></p>
+                      <p className="mt-1 truncate text-[11px] text-slate-500">{item.immeuble} · {item.logement}</p>
                     </div>
-                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${item.priorite === "Urgente" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{String(item.priorite ?? "Priorité non précisée")}</span>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold ${item.priorite === "Urgente" ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{item.priorite}</span>
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">{initialise ? "Aucune intervention ouverte dans le registre." : "Chargement des données locales…"}</p>
-            )}
+            ) : <p className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-500">{initialise ? "Aucune intervention ouverte." : "Chargement des interventions…"}</p>}
           </article>
 
-          <article className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm shadow-slate-200/40">
+          <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex items-center gap-2">
-              <CircleAlert size={18} className="text-blue-600" />
-              <h3 className="text-sm font-bold text-slate-900">Repères opérationnels</h3>
+              <CheckCircle2 size={18} className="text-blue-600" />
+              <h2 className="text-sm font-semibold text-slate-900">Repères de gestion</h2>
             </div>
-            <div className="mt-5 space-y-3">
-              <div className="flex items-center justify-between rounded-xl bg-slate-50 p-4">
-                <span className="text-xs text-slate-600">Unités en maintenance (statut déclaré)</span>
-                <strong className="text-lg text-slate-900">{initialise ? nombreAvecStatut(donnees.unites, "En maintenance") : "—"}</strong>
-              </div>
-              <div className="flex items-center justify-between rounded-xl bg-slate-50 p-4">
-                <span className="text-xs text-slate-600">Baux au statut actif</span>
-                <strong className="text-lg text-slate-900">{initialise ? nombreAvecStatut(donnees.baux, "Actif") : "—"}</strong>
-              </div>
-              <div className="flex items-center justify-between rounded-xl bg-slate-50 p-4">
-                <span className="text-xs text-slate-600">Locataires au statut prospect</span>
-                <strong className="text-lg text-slate-900">{initialise ? nombreAvecStatut(donnees.locataires, "Prospect") : "—"}</strong>
-              </div>
+            <div className="mt-5 space-y-2.5">
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"><span className="text-xs text-slate-600">Baux au statut actif</span><strong className="text-sm text-slate-900">{initialise ? stats.bauxActifs : "—"}</strong></div>
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"><span className="text-xs text-slate-600">Locataires prospects</span><strong className="text-sm text-slate-900">{initialise ? compter(donnees.locataires, "Prospect") : "—"}</strong></div>
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"><span className="text-xs text-slate-600">Unités en maintenance</span><strong className="text-sm text-slate-900">{initialise ? stats.maintenanceUnites : "—"}</strong></div>
             </div>
-            <p className="mt-4 text-[10px] leading-5 text-slate-400">Ces repères reprennent les statuts saisis. Ils ne déclenchent aucune décision automatique sur les contrats ou les logements.</p>
+            <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-blue-900"><CircleAlert size={14} /> Indicateurs opérationnels</div>
+              <p className="mt-2 text-[11px] leading-5 text-blue-900/70">Les statuts des baux et des dossiers sont affichés tels qu’ils sont saisis. Aucune échéance ou décision contractuelle n’est déduite automatiquement.</p>
+            </div>
           </article>
         </section>
 
         <section>
-          <div className="mb-4">
-            <h3 className="text-sm font-bold text-slate-900">Activité des registres</h3>
-            <p className="mt-1 text-xs text-slate-500">Volumes saisis en démonstration, sans interprétation comptable.</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <Link href="/paiements" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
-              <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-600">Paiements enregistrés</span><Wallet size={18} className="text-blue-600" /></div>
-              <p className="mt-4 text-2xl font-bold text-slate-900">{initialise ? donnees.paiements.length : "—"}</p>
-              <p className="mt-1 text-[11px] text-slate-400">Écritures saisies dans le registre</p>
-            </Link>
-            <Link href="/depenses" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
-              <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-600">Dépenses enregistrées</span><ClipboardList size={18} className="text-indigo-600" /></div>
-              <p className="mt-4 text-2xl font-bold text-slate-900">{initialise ? donnees.depenses.length : "—"}</p>
-              <p className="mt-1 text-[11px] text-slate-400">Pièces déclarées dans le registre</p>
-            </Link>
-            <Link href="/maintenance" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
-              <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-600">Interventions ouvertes</span><Wrench size={18} className="text-amber-600" /></div>
-              <p className="mt-4 text-2xl font-bold text-slate-900">{initialise ? donnees.maintenance.filter((item) => item.statut !== "Terminée").length : "—"}</p>
-              <p className="mt-1 text-[11px] text-slate-400">Signalements non terminés</p>
-            </Link>
-          </div>
-        </section>
-
-        <section>
-          <div className="mb-4">
-            <h3 className="text-sm font-bold text-slate-900">Accès rapides</h3>
-            <p className="mt-1 text-xs text-slate-500">Accédez directement aux modules disponibles.</p>
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Accès aux modules</h2>
+              <p className="mt-1 text-xs text-slate-500">Retrouvez rapidement les principaux espaces de travail.</p>
+            </div>
+            <span className="hidden text-[10px] text-slate-400 sm:inline">6 modules</span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {raccourcis.map((raccourci) => {
@@ -280,7 +329,7 @@ export default function PageTableauDeBord() {
           </div>
         </section>
 
-        <p className="text-center text-[10px] text-slate-400">COFIS IMMOBILIER · Les données de démonstration restent locales à ce navigateur.</p>
+        <p className="text-center text-[10px] text-slate-400">COFIS IMMOBILIER · Démonstration locale · Les données sont stockées dans ce navigateur.</p>
       </div>
     </CadreApplication>
   );
