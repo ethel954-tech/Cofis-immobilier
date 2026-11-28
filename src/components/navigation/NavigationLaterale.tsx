@@ -13,7 +13,7 @@ import {
   Wrench,
   Settings2,
   Users,
-  UserRoundCog,
+  UserRoundCog,\n  UserCheck,
   Wallet
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -40,7 +40,7 @@ const elements: ElementNavigation[] = [
   { libelle: "Dépenses", icone: Wallet, href: "/depenses", groupe: "Finance" },
   { libelle: "Reversements", icone: ArrowLeftRight, groupe: "Finance" },
   { libelle: "Rapports", icone: BarChart3, href: "/rapports", groupe: "Pilotage" },
-  { libelle: "Équipe & utilisateurs", icone: UserRoundCog, href: "/utilisateurs", groupe: "Administration" },
+  { libelle: "Demandes d’accès", icone: UserCheck, href: "/demandes-acces", groupe: "Administration" },\n  { libelle: "Équipe & utilisateurs", icone: UserRoundCog, href: "/utilisateurs", groupe: "Administration" },
   { libelle: "Paramètres", icone: Settings2, href: "/parametres", groupe: "Administration" }
 ];
 
