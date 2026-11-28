@@ -19,6 +19,7 @@ const titresPages: Record<string, string> = {
   "/depenses": "Dépenses",
   "/reversements": "Reversements",
   "/rapports": "Rapports",
+  "/utilisateurs": "Équipe & utilisateurs",
   "/parametres": "Paramètres",
 };
 
@@ -33,6 +34,7 @@ const liensMobiles = [
   { libelle: "Paiements", href: "/paiements", groupe: "Finance" },
   { libelle: "Dépenses", href: "/depenses", groupe: "Finance" },
   { libelle: "Rapports", href: "/rapports", groupe: "Pilotage" },
+  { libelle: "Équipe & utilisateurs", href: "/utilisateurs", groupe: "Administration" },
   { libelle: "Paramètres", href: "/parametres", groupe: "Administration" },
 ];
 
