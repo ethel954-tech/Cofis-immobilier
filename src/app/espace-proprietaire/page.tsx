@@ -43,7 +43,6 @@ export default function EspaceProprietaire() {
   const interventionsDuProprietaire = interventions.filter((intervention) => biens.some((bien) => bien.nom === intervention.immeuble));
   const occupees = unitesDuProprietaire.filter((unite) => unite.statut === "Occupée").length;
   const enMaintenance = unitesDuProprietaire.filter((unite) => unite.statut === "En maintenance").length;
-  const immeubleParId = new Map(biens.map((bien) => [bien.id, bien]));
 
   return (
     <main className="min-h-screen bg-[#f5f7fb]">
