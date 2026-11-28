@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Building2, CalendarDays, FileText, MapPin, ShieldCheck, Wrench } from "lucide-react";
 import { depotLocatairesDemo, type Locataire } from "@/lib/donnees/locataires";
 import { depotBauxDemo, type Bail } from "@/lib/donnees/baux";
 import { depotUnitesDemo, type Unite } from "@/lib/donnees/unites";
 import { depotImmeublesDemo, type Immeuble } from "@/lib/donnees/immeubles";
-import { depotMaintenanceDemo, type Intervention } from "@/lib/donnees/maintenance";
+import { depotMaintenanceDemo, CATEGORIES_INTERVENTION, type CategorieIntervention, type Intervention } from "@/lib/donnees/maintenance";
 
 const dateLisible = (valeur: string) => {
   const date = new Date(valeur + "T00:00:00");
@@ -21,7 +21,7 @@ export default function EspaceLocataire() {
   const [immeubles,setImmeubles]=useState<Immeuble[]>([]);
   const [interventions,setInterventions]=useState<Intervention[]>([]);
   const [locataireId,setLocataireId]=useState("");
-  const [charge,setCharge]=useState(false);
+  const [charge,setCharge]=useState(false);\n  const [categorie,setCategorie]=useState<CategorieIntervention>("Plomberie");\n  const [description,setDescription]=useState("");\n  const [messageMaintenance,setMessageMaintenance]=useState("");\n  const [envoiMaintenance,setEnvoiMaintenance]=useState(false);
 
   useEffect(()=>{
     let actif=true;
@@ -43,6 +43,39 @@ export default function EspaceLocataire() {
   const interventionsDuLogement=interventions.filter((element)=>Boolean(immeuble&&element.immeuble===immeuble.nom&&(!unite||element.logement===unite.reference)));
   const statutBail=(statut:Bail["statut"])=>({Actif:"Actif",Brouillon:"En préparation",Expiré:"Expiré",Résilié:"Résilié"}[statut]);
 
+  async function signalerProbleme(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setMessageMaintenance("");
+    if (!locataire || !unite || !immeuble || description.trim().length < 10) {
+      setMessageMaintenance("Sélectionnez un profil disposant d’un logement et décrivez le problème en au moins 10 caractères.");
+      return;
+    }
+    setEnvoiMaintenance(true);
+    const nouvelId = Math.max(0, ...interventions.map((element) => element.id)) + 1;
+    const nouvelleIntervention: Intervention = {
+      id: nouvelId,
+      reference: `INT-DEMO-${String(nouvelId).padStart(3, "0")}`,
+      immeuble: immeuble.nom,
+      logement: unite.reference,
+      categorie,
+      priorite: "Normale",
+      dateSignalement: new Date().toISOString().slice(0, 10),
+      description: description.trim(),
+      statut: "Nouvelle"
+    };
+    try {
+      const listeMiseAJour = [...interventions, nouvelleIntervention];
+      await depotMaintenanceDemo.enregistrer(listeMiseAJour);
+      setInterventions(listeMiseAJour);
+      setDescription("");
+      setMessageMaintenance("Votre signalement de démonstration a été ajouté à la liste des interventions.");
+    } catch {
+      setMessageMaintenance("Impossible d’enregistrer le signalement dans ce navigateur.");
+    } finally {
+      setEnvoiMaintenance(false);
+    }
+  }
+
   return <main className="min-h-screen bg-[#f5f7fb]">
     <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5"><Link href="/" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-700 font-black text-white">C</span><b className="text-xs tracking-widest">COFIS ESPACE CLIENT</b></Link><Link href="/connexion" className="text-xs text-slate-500">Retour à la connexion</Link></div></header>
     <div className="mx-auto max-w-6xl px-5 py-9">
@@ -59,7 +92,7 @@ export default function EspaceLocataire() {
         </section>
 
         <section className="mt-8"><div><h2 className="text-lg font-semibold text-slate-900">Mes demandes de maintenance</h2><p className="mt-1 text-xs text-slate-500">Interventions enregistrées pour votre logement.</p></div><div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">{interventionsDuLogement.length===0?<p className="p-7 text-center text-xs text-slate-500">Aucune intervention enregistrée pour ce logement.</p>:interventionsDuLogement.map((intervention)=><article key={intervention.id} className="border-b border-slate-100 p-4 last:border-0"><div className="flex flex-wrap items-center justify-between gap-2"><b className="text-xs text-slate-800">{intervention.reference} · {intervention.categorie}</b><span className="rounded-full bg-blue-50 px-3 py-1 text-[10px] font-semibold text-blue-700">{intervention.statut}</span></div><p className="mt-2 text-xs leading-5 text-slate-600">{intervention.description}</p><p className="mt-2 text-[10px] text-slate-400">Signalée le {dateLisible(intervention.dateSignalement)}</p></article>)}</div></section>
-        <section className="mt-8 grid gap-4 sm:grid-cols-2"><article className="rounded-2xl border border-slate-200 bg-white p-5"><FileText size={19} className="text-blue-700"/><h3 className="mt-3 text-sm font-semibold text-slate-900">Mes documents</h3><p className="mt-2 text-xs leading-6 text-slate-500">Le téléchargement du bail et des documents sera activé avec le stockage sécurisé.</p><span className="mt-3 inline-block text-[10px] text-slate-400">Non connecté</span></article><article className="rounded-2xl border border-slate-200 bg-white p-5"><Wrench size={19} className="text-blue-700"/><h3 className="mt-3 text-sm font-semibold text-slate-900">Signaler un problème</h3><p className="mt-2 text-xs leading-6 text-slate-500">La création et le suivi des demandes depuis votre portail nécessitent une liaison sécurisée avec le service COFIS.</p><span className="mt-3 inline-block text-[10px] text-slate-400">Non connecté</span></article></section>
+        <section className="mt-8 grid gap-4 sm:grid-cols-2"><article className="rounded-2xl border border-slate-200 bg-white p-5"><FileText size={19} className="text-blue-700"/><h3 className="mt-3 text-sm font-semibold text-slate-900">Mes documents</h3><p className="mt-2 text-xs leading-6 text-slate-500">Le téléchargement du bail et des documents sera activé avec le stockage sécurisé.</p><span className="mt-3 inline-block text-[10px] text-slate-400">Non connecté</span></article><article className="rounded-2xl border border-slate-200 bg-white p-5"><Wrench size={19} className="text-blue-700"/><h3 className="mt-3 text-sm font-semibold text-slate-900">Signaler un problème</h3><p className="mt-2 text-xs leading-6 text-slate-500">Décrivez un incident dans votre logement. Ce prototype l’ajoute aux interventions de démonstration visibles dans l’espace COFIS.</p><form onSubmit={signalerProbleme} className="mt-4 space-y-3"><label className="block text-[11px] font-semibold text-slate-700">Catégorie<select value={categorie} onChange={(e)=>setCategorie(e.target.value as CategorieIntervention)} className="mt-1.5 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-normal">{CATEGORIES_INTERVENTION.map((element)=><option key={element} value={element}>{element}</option>)}</select></label><label className="block text-[11px] font-semibold text-slate-700">Description<textarea required minLength={10} maxLength={1000} rows={3} value={description} onChange={(e)=>setDescription(e.target.value)} placeholder="Décrivez le problème rencontré…" className="mt-1.5 w-full rounded-xl border border-slate-200 p-3 text-xs font-normal outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"/></label>{messageMaintenance&&<p role="status" className="text-[10px] leading-5 text-blue-700">{messageMaintenance}</p>}<button type="submit" disabled={envoiMaintenance||!unite||!immeuble} className="h-10 w-full rounded-xl bg-blue-700 px-4 text-xs font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">{envoiMaintenance?"Enregistrement…":"Envoyer le signalement"}</button></form><p className="mt-3 text-[10px] leading-5 text-amber-700">Démo locale uniquement : aucun message n’est transmis à COFIS.</p></article></section>
       </>}
       <p className="mt-9 text-center text-[10px] text-slate-400">Prototype local. Les données affichées proviennent des dépôts de démonstration COFIS et ne sont pas protégées par un compte client.</p>
     </div>
