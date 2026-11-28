@@ -21,7 +21,11 @@ export default function EspaceLocataire() {
   const [immeubles,setImmeubles]=useState<Immeuble[]>([]);
   const [interventions,setInterventions]=useState<Intervention[]>([]);
   const [locataireId,setLocataireId]=useState("");
-  const [charge,setCharge]=useState(false);\n  const [categorie,setCategorie]=useState<CategorieIntervention>("Plomberie");\n  const [description,setDescription]=useState("");\n  const [messageMaintenance,setMessageMaintenance]=useState("");\n  const [envoiMaintenance,setEnvoiMaintenance]=useState(false);
+  const [charge,setCharge]=useState(false);
+  const [categorie,setCategorie]=useState<CategorieIntervention>("Plomberie");
+  const [description,setDescription]=useState("");
+  const [messageMaintenance,setMessageMaintenance]=useState("");
+  const [envoiMaintenance,setEnvoiMaintenance]=useState(false);
 
   useEffect(()=>{
     let actif=true;
