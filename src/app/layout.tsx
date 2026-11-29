@@ -6,7 +6,7 @@ export const metadata: Metadata = {
     default: "COFIS Immobilier",
     template: "%s | COFIS Immobilier"
   },
-  description: "Plateforme de gestion immobilière et locative de COFIS."
+  description: "Découvrez les biens immobiliers présentés par COFIS IMMOBILIER : terrains, maisons, appartements, vente, location et gestion de patrimoine au Cameroun."
 };
 
 export default function RootLayout({
