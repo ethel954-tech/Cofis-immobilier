@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Check, Clock3, Mail, MapPin, Phone, Search, ShieldCheck, UserRound, X } from "lucide-react";
 import { CadreApplication } from "@/components/layout/CadreApplication";
 
@@ -20,9 +20,9 @@ type DemandeAcces = {
 
 const CLE_STOCKAGE = "cofis_demandes_acces_demo_v1";
 
-function lireDemandes(): DemandeAcces[] {
+function lireDemandes(valeurBrute: string | null): DemandeAcces[] {
   try {
-    const valeur: unknown = JSON.parse(localStorage.getItem(CLE_STOCKAGE) ?? "[]");
+    const valeur: unknown = JSON.parse(valeurBrute ?? "[]");
     if (!Array.isArray(valeur)) return [];
     return valeur.filter((item): item is DemandeAcces =>
       typeof item === "object" && item !== null &&
@@ -41,26 +41,39 @@ function lireDemandes(): DemandeAcces[] {
   }
 }
 
+function sAbonnerAuxDemandes(notifier: () => void) {
+  window.addEventListener("storage", notifier);
+  window.addEventListener("cofis-demandes-acces-change", notifier);
+  return () => {
+    window.removeEventListener("storage", notifier);
+    window.removeEventListener("cofis-demandes-acces-change", notifier);
+  };
+}
+
+function obtenirDemandesBrutes(): string {
+  try {
+    return window.localStorage.getItem(CLE_STOCKAGE) ?? "[]";
+  } catch {
+    return "[]";
+  }
+}
+
 const dateLisible = (valeur: string) => {
   const date = new Date(valeur);
   return Number.isNaN(date.getTime()) ? "Date inconnue" : new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(date);
 };
 
 export default function PageDemandesAcces() {
-  const [demandes, setDemandes] = useState<DemandeAcces[]>([]);
-  const [initialise, setInitialise] = useState(false);
+  const demandesBrutes = useSyncExternalStore(
+    sAbonnerAuxDemandes,
+    obtenirDemandesBrutes,
+    () => null
+  );
+  const demandes = useMemo(() => lireDemandes(demandesBrutes), [demandesBrutes]);
+  const initialise = demandesBrutes !== null;
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<"Toutes" | StatutDemande>("Toutes");
   const [selection, setSelection] = useState<DemandeAcces | null>(null);
-
-  useEffect(() => {
-    const animation = window.requestAnimationFrame(() => {
-      setDemandes(lireDemandes());
-      setInitialise(true);
-    });
-
-    return () => window.cancelAnimationFrame(animation);
-  }, []);
 
   const demandesFiltrees = useMemo(() => {
     const terme = recherche.trim().toLocaleLowerCase("fr");
@@ -71,8 +84,12 @@ export default function PageDemandesAcces() {
   }, [demandes, recherche, filtre]);
 
   const enregistrer = (liste: DemandeAcces[]) => {
-    setDemandes(liste);
-    try { localStorage.setItem(CLE_STOCKAGE, JSON.stringify(liste)); } catch { /* La liste reste visible pendant cette session. */ }
+    try {
+      localStorage.setItem(CLE_STOCKAGE, JSON.stringify(liste));
+      window.dispatchEvent(new Event("cofis-demandes-acces-change"));
+    } catch {
+      /* La modification n'est pas persistée si le stockage est indisponible. */
+    }
   };
 
   const changerStatut = (demande: DemandeAcces, statut: Exclude<StatutDemande, "En attente">) => {
