@@ -44,6 +44,7 @@ export default function DemandeRenseignementsBien() {
         dateSoumission: new Date().toISOString()
       });
       localStorage.setItem(cle, JSON.stringify(demandes));
+      window.dispatchEvent(new Event("cofis-demandes-renseignements-change"));
       setEnvoye(true);
     } catch {
       setErreur("Impossible d’enregistrer votre demande dans ce navigateur. Veuillez réessayer.");
