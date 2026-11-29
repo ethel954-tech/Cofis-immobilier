@@ -50,7 +50,8 @@ function sAbonnerAuxDemandes(notifier: () => void) {
   };
 }
 
-function obtenirDemandesBrutes(): string {
+function obtenirDemandesBrutes(): string | null {
+  if (typeof window === "undefined") return null;
   try {
     return window.localStorage.getItem(CLE_STOCKAGE) ?? "[]";
   } catch {
