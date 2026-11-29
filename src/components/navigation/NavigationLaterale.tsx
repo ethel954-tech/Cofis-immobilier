@@ -15,6 +15,7 @@ import {
   Users,
   UserRoundCog,
   UserCheck,
+  MessageSquareText,
   Wallet
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
