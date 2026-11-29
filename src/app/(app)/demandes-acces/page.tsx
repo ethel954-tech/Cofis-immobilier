@@ -54,8 +54,12 @@ export default function PageDemandesAcces() {
   const [selection, setSelection] = useState<DemandeAcces | null>(null);
 
   useEffect(() => {
-    setDemandes(lireDemandes());
-    setInitialise(true);
+    const animation = window.requestAnimationFrame(() => {
+      setDemandes(lireDemandes());
+      setInitialise(true);
+    });
+
+    return () => window.cancelAnimationFrame(animation);
   }, []);
 
   const demandesFiltrees = useMemo(() => {
