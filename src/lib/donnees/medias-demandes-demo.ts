@@ -1,11 +1,12 @@
-export type MediaDemande = {
+export type MediaDemandeReference = {
   id: string;
   demandeId: string;
   nom: string;
   type: string;
   taille: number;
-  fichier: Blob;
 };
+
+export type MediaDemande = MediaDemandeReference & { fichier: Blob };
 
 const BASE = "cofis-medias-demandes-demo";
 const MAGASIN = "fichiers";
@@ -29,7 +30,8 @@ function ouvrirBase(): Promise<IDBDatabase> {
   });
 }
 
-export async function enregistrerMediasDemande(demandeId: string, fichiers: File[]): Promise<MediaDemande[]> {
+export async function enregistrerMediasDemande(demandeId: string, fichiers: File[]): Promise<MediaDemandeReference[]> {
+  if (fichiers.length === 0) return [];
   const base = await ouvrirBase();
   try {
     const medias = fichiers.map((fichier, index) => ({
@@ -48,7 +50,7 @@ export async function enregistrerMediasDemande(demandeId: string, fichiers: File
       transaction.onerror = () => reject(transaction.error ?? new Error("Enregistrement des fichiers impossible."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Enregistrement des fichiers interrompu."));
     });
-    return medias.map(({ fichier: _fichier, ...media }) => media as MediaDemande);
+    return medias.map(({ fichier: _fichier, ...media }) => media);
   } finally {
     base.close();
   }
