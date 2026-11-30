@@ -22,6 +22,7 @@ const titresPages: Record<string, string> = {
   "/demandes-acces": "Demandes d’accès clients",
   "/demandes-renseignements": "Demandes de renseignements",
   "/biens-a-prendre-en-charge": "Biens à prendre en charge",
+  "/annonces": "Préparation des annonces",
   "/utilisateurs": "Équipe & utilisateurs",
   "/parametres": "Paramètres",
 };
@@ -40,6 +41,7 @@ const liensMobiles = [
   { libelle: "Demandes d’accès", href: "/demandes-acces", groupe: "Administration" },
   { libelle: "Demandes de renseignements", href: "/demandes-renseignements", groupe: "Relation client" },
   { libelle: "Biens à prendre en charge", href: "/biens-a-prendre-en-charge", groupe: "Relation client" },
+  { libelle: "Préparation des annonces", href: "/annonces", groupe: "Catalogue" },
   { libelle: "Équipe & utilisateurs", href: "/utilisateurs", groupe: "Administration" },
   { libelle: "Paramètres", href: "/parametres", groupe: "Administration" },
 ];
