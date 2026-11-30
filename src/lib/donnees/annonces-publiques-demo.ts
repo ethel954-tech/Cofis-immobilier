@@ -26,6 +26,7 @@ const centresVille: Record<string, { latitude: number; longitude: number }> = {
 };
 
 function lireAnnonces(): AnnonceLocale[] {
+  if (typeof window === "undefined") return [];
   try {
     const valeur: unknown = JSON.parse(window.localStorage.getItem(CLE) ?? "[]");
     if (!Array.isArray(valeur)) return [];
