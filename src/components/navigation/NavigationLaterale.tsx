@@ -42,7 +42,8 @@ const elements: ElementNavigation[] = [
   { libelle: "Dépenses", icone: Wallet, href: "/depenses", groupe: "Finance" },
   { libelle: "Reversements", icone: ArrowLeftRight, groupe: "Finance" },
   { libelle: "Rapports", icone: BarChart3, href: "/rapports", groupe: "Pilotage" },
-  { libelle: "Demandes d’accès", icone: UserCheck, href: "/demandes-acces", groupe: "Administration" },\n  { libelle: "Demandes de renseignements", icone: MessageSquareText, href: "/demandes-renseignements", groupe: "Relation client" },
+  { libelle: "Demandes d’accès", icone: UserCheck, href: "/demandes-acces", groupe: "Administration" },
+  { libelle: "Demandes de renseignements", icone: MessageSquareText, href: "/demandes-renseignements", groupe: "Relation client" },
   { libelle: "Équipe & utilisateurs", icone: UserRoundCog, href: "/utilisateurs", groupe: "Administration" },
   { libelle: "Paramètres", icone: Settings2, href: "/parametres", groupe: "Administration" }
 ];
