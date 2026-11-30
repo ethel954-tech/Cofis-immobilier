@@ -33,9 +33,9 @@ export default function CatalogueBiens() {
         </div>
       </header>
 
-      <section className="relative isolate overflow-hidden bg-[#07152e] px-5 py-20 text-white sm:px-8 lg:px-12 lg:py-28">
-        <div className="absolute inset-0 -z-20 bg-cover bg-center brightness-[.58]" style={{backgroundImage:"url(https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=90)"}}/>
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(4,13,30,.94)_0%,rgba(4,13,30,.82)_58%,rgba(4,13,30,.68)_100%)]"/>
+      <section className="relative isolate flex min-h-[390px] items-center overflow-hidden bg-[#07152e] px-5 py-20 text-white sm:px-8 lg:min-h-[470px] lg:px-12 lg:py-24">
+        <div className="absolute inset-0 -z-20 scale-[1.02] bg-cover bg-center brightness-[.92] saturate-[1.08]" style={{backgroundImage:"url(https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=90)"}}/>
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(4,13,30,.72)_0%,rgba(4,13,30,.43)_48%,rgba(4,13,30,.12)_100%),linear-gradient(0deg,rgba(4,13,30,.32)_0%,transparent_58%)]"/>
         <div className="mx-auto max-w-[1440px]">
           <Link href="/" className="inline-flex items-center gap-2 text-[11px] font-semibold text-blue-200 transition hover:text-white"><ArrowLeft size={14}/> Accueil</Link>
           <div className="mt-10 grid items-end gap-8 lg:grid-cols-[1fr_auto]">
