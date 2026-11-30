@@ -12,7 +12,7 @@ export default function CatalogueBiens() {
   const [ville,setVille]=useState("Toutes");
   const [natureTerrain,setNatureTerrain]=useState("Toutes");
   const [villeCarte,setVilleCarte]=useState("Yaoundé");
-  const cartesVille = { "Yaoundé": "-0.59,3.80,-0.43,3.96", "Douala": "9.62,3.97,9.80,4.13", "Kribi": "9.83,2.87,10.00,3.02" };
+  const cartesVille = { "Yaoundé": "11.43,3.80,11.60,3.96", "Douala": "9.62,3.97,9.80,4.13", "Kribi": "9.83,2.87,10.00,3.02" };
   const secteursCarte = resultats.filter((bien) => bien.ville === villeCarte);
   const resultats=useMemo(()=>biensPublics.filter(b=>(operation==="Tous"||b.operation===operation)&&(categorie==="Tous"||b.categorie===categorie)&&(ville==="Toutes"||b.ville===ville)&&(natureTerrain==="Toutes"||b.natureTerrain===natureTerrain)&&`${b.titre} ${b.ville} ${b.quartier} ${b.categorie} ${b.natureTerrain ?? ""} ${b.detail}`.toLowerCase().includes(recherche.toLowerCase())),[recherche,operation,categorie,ville,natureTerrain]);
   const terrains=resultats.filter(b=>b.categorie==="Terrain");
