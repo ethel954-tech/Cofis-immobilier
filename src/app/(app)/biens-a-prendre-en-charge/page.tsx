@@ -11,6 +11,7 @@ type Demande = {
   quartier: string; typeBien: string; operation: string; description: string;
   statut: Statut; dateSoumission: string;
   medias?: { id: string; nom: string; type: string; taille: number }[];
+  noteInterne?: string;
 };
 const CLE = "cofis_demandes_prise_en_charge_demo_v1";
 
@@ -55,12 +56,14 @@ export default function DemandesPriseEnChargePage() {
   const [selection, setSelection] = useState<Demande | null>(null);
   const [medias, setMedias] = useState<{ id: string; nom: string; type: string; taille: number; url: string }[]>([]);
   const [chargementMedias, setChargementMedias] = useState(false);
+  const [noteInterne, setNoteInterne] = useState("");
   const initialise = brut !== null;
 
   useEffect(() => {
     let actif = true;
     const urls: string[] = [];
     setMedias([]);
+    setNoteInterne(selection?.noteInterne ?? "");
     if (!selection) return;
     setChargementMedias(true);
     chargerMediasDemande(selection.id).then(fichiers => {
@@ -87,6 +90,15 @@ export default function DemandesPriseEnChargePage() {
     return demandes.filter(d => (!terme || [d.nom,d.email,d.telephone,d.ville,d.quartier,d.id,d.typeBien].some(v=>v.toLocaleLowerCase("fr").includes(terme))) && (filtre==="Toutes" || d.statut===filtre))
       .sort((a,b)=>b.dateSoumission.localeCompare(a.dateSoumission));
   }, [demandes,recherche,filtre]);
+
+  function enregistrerNote(demande: Demande) {
+    try {
+      const misesAJour = demandes.map(d => d.id === demande.id ? { ...d, noteInterne: noteInterne.trim() } : d);
+      localStorage.setItem(CLE, JSON.stringify(misesAJour));
+      window.dispatchEvent(new Event("cofis-demandes-prise-en-charge-change"));
+      setSelection({ ...demande, noteInterne: noteInterne.trim() });
+    } catch { /* Le stockage local n’est pas disponible. */ }
+  }
 
   function changerStatut(demande: Demande, statut: Statut) {
     try {
@@ -119,6 +131,7 @@ export default function DemandesPriseEnChargePage() {
         <div className="mt-6 grid gap-4 sm:grid-cols-2"><p className="flex items-center gap-2 text-sm text-slate-700"><Mail size={15} className="text-slate-400"/>{selection.email}</p><p className="flex items-center gap-2 text-sm text-slate-700"><Phone size={15} className="text-slate-400"/>{selection.telephone}</p><p className="flex items-center gap-2 text-sm text-slate-700"><MapPin size={15} className="text-slate-400"/>{selection.quartier ? selection.quartier+", " : ""}{selection.ville}</p><p className="flex items-center gap-2 text-sm text-slate-700"><Building2 size={15} className="text-slate-400"/>{selection.typeBien} · {selection.operation}</p></div>
         {selection.description&&<div className="mt-5 rounded-xl bg-slate-50 p-4"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Informations complémentaires</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{selection.description}</p></div>}
         <div className="mt-5 rounded-xl border border-slate-200 p-4"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Photos et vidéos transmises</p>{chargementMedias?<p className="mt-2 text-xs text-slate-400">Chargement des fichiers…</p>:medias.length===0?<p className="mt-2 text-xs text-slate-400">Aucun fichier joint à cette demande.</p>:<ul className="mt-3 space-y-2">{medias.map(media=><li key={media.id} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2"><span className="min-w-0"><span className="block truncate text-xs font-medium text-slate-700">{media.nom}</span><span className="text-[10px] text-slate-400">{media.type.startsWith("video/")?"Vidéo":"Photo"} · {(media.taille/1024/1024).toFixed(1)} Mo</span></span><a href={media.url} target="_blank" rel="noreferrer" className="shrink-0 text-xs font-semibold text-blue-700 hover:underline">Ouvrir</a></li>)}</ul>}<p className="mt-3 text-[10px] leading-5 text-amber-700">Les pièces jointes sont enregistrées dans le stockage local de ce navigateur de démonstration, pas sur un serveur COFIS.</p></div>
+        <div className="mt-5"><label htmlFor="note-interne" className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Note interne COFIS</label><textarea id="note-interne" rows={3} maxLength={1500} value={noteInterne} onChange={e=>setNoteInterne(e.target.value)} placeholder="Compte rendu d’appel, points à vérifier, prochaine étape…" className="mt-2 w-full rounded-xl border border-slate-200 p-3 text-xs leading-5 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"/><p className="mt-1 text-[10px] text-slate-400">Note de suivi locale, visible uniquement dans ce navigateur de démonstration.</p><button type="button" onClick={()=>enregistrerNote(selection)} className="mt-2 rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-semibold text-slate-700 hover:bg-slate-50">Enregistrer la note</button></div>
         <p className="mt-5 flex items-center gap-2 text-[10px] text-slate-400"><Clock3 size={13}/> Soumise le {dateLisible(selection.dateSoumission)}</p>
         <div className="mt-6 flex flex-wrap justify-end gap-2"><button type="button" onClick={()=>setSelection(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600">Fermer</button>{selection.statut!=="Clôturée"&&<button type="button" onClick={()=>changerStatut(selection,selection.statut==="Nouvelle"?"En cours":"Clôturée")} className="rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-800">{selection.statut==="Nouvelle"?"Prendre en charge":"Clôturer la demande"}</button>}</div>
       </section></div>}
