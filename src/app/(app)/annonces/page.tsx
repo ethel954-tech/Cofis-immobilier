@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Plus, Search, Pencil, Archive, ClipboardList, ShieldCheck, X, Save, Download } from "lucide-react";
 import { CadreApplication } from "@/components/layout/CadreApplication";
 
@@ -56,7 +56,7 @@ export default function AnnoncesPage() {
     } : { ...VIDE });
     setErreur("");
   }
-  function enregistrer(e: React.FormEvent<HTMLFormElement>) {
+  function enregistrer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const maintenant = new Date().toISOString();
     const element: Annonce = {
