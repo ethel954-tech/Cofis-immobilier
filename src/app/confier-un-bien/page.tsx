@@ -30,12 +30,15 @@ export default function ConfierUnBienPage() {
       setErreur("Veuillez confirmer que COFIS peut vous recontacter au sujet de cette demande.");
       return;
     }
+    setEnCours(true);
     try {
       const cle = "cofis_demandes_prise_en_charge_demo_v1";
       const contenu: unknown = JSON.parse(localStorage.getItem(cle) ?? "[]");
       const demandes = Array.isArray(contenu) ? contenu : [];
+      const id = `PRISE-DEMO-${Date.now()}`;
+      const medias = await enregistrerMediasDemande(id, fichiers);
       demandes.push({
-        id: `PRISE-DEMO-${Date.now()}`,
+        id,
         nom: nom.trim(),
         email: email.trim().toLowerCase(),
         telephone: telephone.trim(),
@@ -44,6 +47,7 @@ export default function ConfierUnBienPage() {
         typeBien,
         operation,
         description: description.trim(),
+        medias,
         statut: "Nouvelle",
         dateSoumission: new Date().toISOString()
       });
@@ -51,7 +55,9 @@ export default function ConfierUnBienPage() {
       window.dispatchEvent(new Event("cofis-demandes-prise-en-charge-change"));
       setEnvoye(true);
     } catch {
-      setErreur("Impossible d’enregistrer votre demande dans ce navigateur. Veuillez réessayer.");
+      setErreur("Impossible d’enregistrer la demande ou ses fichiers dans ce navigateur. Vérifiez l’espace disponible et réessayez.");
+    } finally {
+      setEnCours(false);
     }
   }
 
