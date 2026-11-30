@@ -35,9 +35,9 @@ export default function PageAccueil() {
       </header>
 
       <section className="cofis-hero relative flex min-h-[760px] items-center bg-[#07152e] pt-28 text-white lg:min-h-[850px]">
-        <div className="cofis-hero-image absolute inset-0 bg-cover bg-center" style={{backgroundImage:"url(https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2400&q=92)"}}/>
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(4,14,33,.96)_0%,rgba(4,14,33,.82)_42%,rgba(4,14,33,.28)_100%)]"/>
-        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(4,14,33,.85)_0%,transparent_42%,rgba(4,14,33,.3)_100%)]"/>
+        <div className="cofis-hero-image absolute inset-0 scale-[1.02] bg-cover bg-center brightness-[1.08] saturate-[1.12]" style={{backgroundImage:"url(https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2400&q=92)"}}/>
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(4,14,33,.58)_0%,rgba(4,14,33,.36)_45%,rgba(4,14,33,.10)_100%)]"/>
+        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(4,14,33,.48)_0%,transparent_38%,rgba(4,14,33,.12)_100%)]"/>
         <div className="relative mx-auto grid w-full max-w-[1440px] items-center gap-12 px-5 pb-32 pt-20 sm:px-8 lg:grid-cols-[1.1fr_.9fr] lg:px-12">
           <div className="cofis-reveal max-w-3xl">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[.09] px-4 py-2.5 text-[10px] font-bold uppercase tracking-[.18em] text-blue-100 backdrop-blur-md"><Sparkles size={13}/> L’immobilier, autrement</span>
