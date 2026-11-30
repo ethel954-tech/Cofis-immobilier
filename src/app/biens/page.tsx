@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ExternalLink, MapPin, Search, SlidersHorizontal } from "lucide-react";
 import { biensPublics, urlCarteIntegree, urlCarteSecteur } from "@/lib/donnees/catalogue-public";
+import { abonnementAnnoncesPubliques, instantaneAnnoncesPubliques, lireBiensPublies } from "@/lib/donnees/annonces-publiques-demo";
 
 export default function CatalogueBiens() {
+  const instantane = useSyncExternalStore(abonnementAnnoncesPubliques, instantaneAnnoncesPubliques, () => "[]");
+  const biensPublies = useMemo(() => { void instantane; return lireBiensPublies(); }, [instantane]);
+  const catalogue = useMemo(() => [...biensPublics, ...biensPublies], [biensPublies]);
   const [recherche, setRecherche] = useState("");
   const [operation, setOperation] = useState("Tous");
   const [categorie, setCategorie] = useState("Tous");
@@ -13,13 +17,13 @@ export default function CatalogueBiens() {
   const [natureTerrain, setNatureTerrain] = useState("Toutes");
   const [bienCarteId, setBienCarteId] = useState(biensPublics[0]?.id ?? "");
 
-  const resultats = useMemo(() => biensPublics.filter((b) =>
+  const resultats = useMemo(() => catalogue.filter((b) =>
     (operation === "Tous" || b.operation === operation) &&
     (categorie === "Tous" || b.categorie === categorie) &&
     (ville === "Toutes" || b.ville === ville) &&
     (natureTerrain === "Toutes" || b.natureTerrain === natureTerrain) &&
     `${b.titre} ${b.ville} ${b.quartier} ${b.categorie} ${b.natureTerrain ?? ""} ${b.detail}`.toLowerCase().includes(recherche.toLowerCase())
-  ), [recherche, operation, categorie, ville, natureTerrain]);
+  ), [catalogue, recherche, operation, categorie, ville, natureTerrain]);
 
   const bienCarte = resultats.find((b) => b.id === bienCarteId) ?? resultats[0];
   const reinitialiser = () => { setRecherche(""); setOperation("Tous"); setCategorie("Tous"); setVille("Toutes"); setNatureTerrain("Toutes"); };
@@ -40,7 +44,7 @@ export default function CatalogueBiens() {
           <Link href="/" className="inline-flex items-center gap-2 text-[11px] font-semibold text-blue-200 transition hover:text-white"><ArrowLeft size={14}/> Accueil</Link>
           <div className="mt-10 grid items-end gap-8 lg:grid-cols-[1fr_auto]">
             <div className="max-w-3xl"><p className="text-[10px] font-bold uppercase tracking-[.25em] text-blue-300">Le catalogue COFIS</p><h1 className="mt-4 text-5xl font-semibold leading-[1.04] tracking-[-.055em] sm:text-6xl">Un lieu pour<br/><span className="font-light italic text-blue-200">votre prochain chapitre.</span></h1><p className="mt-6 max-w-xl text-sm leading-7 text-white/70">Terrains, maisons, appartements et immeubles présentés et suivis par notre équipe.</p></div>
-            <div className="flex gap-8 border-l border-white/20 pl-7"><div><p className="text-2xl font-semibold">{biensPublics.length.toString().padStart(2,"0")}</p><p className="mt-1 text-[9px] uppercase tracking-wider text-white/55">Fiches démo</p></div><div><p className="text-2xl font-semibold">COFIS</p><p className="mt-1 text-[9px] uppercase tracking-wider text-white/55">Gestion des annonces</p></div></div>
+            <div className="flex gap-8 border-l border-white/20 pl-7"><div><p className="text-2xl font-semibold">{catalogue.length.toString().padStart(2,"0")}</p><p className="mt-1 text-[9px] uppercase tracking-wider text-white/55">Biens au catalogue</p></div><div><p className="text-2xl font-semibold">COFIS</p><p className="mt-1 text-[9px] uppercase tracking-wider text-white/55">Gestion des annonces</p></div></div>
           </div>
         </div>
       </section>
@@ -62,7 +66,7 @@ export default function CatalogueBiens() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-blue-700">À découvrir</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">Les biens disponibles à explorer</h2></div><p className="text-[11px] text-slate-500">{resultats.length} résultat{resultats.length>1?"s":""}</p></div>
             {resultats.length ? <div className="mt-7 grid gap-6 sm:grid-cols-2">{resultats.map((b)=><article key={b.id} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10"><Link href={`/biens/${b.id}`} className="block"><div className="relative h-[250px] overflow-hidden bg-slate-100"><div className="absolute inset-0 bg-cover bg-center transition duration-700 group-hover:scale-105" style={{backgroundImage:`url(${b.image})`}}/><div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent"/><span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-slate-800">{b.operation}</span><span className="absolute bottom-4 left-4 rounded-full bg-slate-950/55 px-3 py-2 text-[9px] font-semibold text-white backdrop-blur">{b.categorie}</span><span className="absolute bottom-4 right-4 flex h-9 w-9 items-center justify-center rounded-full bg-white text-blue-900 transition group-hover:rotate-45"><ArrowUpRight size={16}/></span></div><div className="p-5"><p className="flex items-center gap-1.5 text-[10px] text-slate-400"><MapPin size={12} className="text-blue-700"/>{b.quartier}, {b.ville} <span>· secteur indicatif</span></p><h3 className="mt-3 text-lg font-semibold tracking-tight">{b.titre}</h3><p className="mt-2 text-xs leading-6 text-slate-500">{b.detail}</p>{b.natureTerrain&&<span className="mt-3 inline-flex rounded-md bg-slate-100 px-2 py-1 text-[9px] font-semibold text-slate-600">Vocation : {b.natureTerrain}</span>}<div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4"><span className="text-xs font-bold text-blue-800">{b.prix}</span><span className="text-[10px] font-bold text-slate-400">Voir le détail <ChevronRightIcon/></span></div></div></Link></article>)}</div> : <div className="mt-7 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center"><Search className="mx-auto text-slate-300" size={30}/><h3 className="mt-4 font-semibold">Aucun bien ne correspond à votre recherche</h3><p className="mt-2 text-xs text-slate-500">Essayez de modifier les filtres sélectionnés.</p><button onClick={reinitialiser} className="mt-5 rounded-lg bg-blue-800 px-4 py-3 text-xs font-bold text-white">Effacer les filtres</button></div>}
-            <p className="mt-6 text-[10px] leading-5 text-slate-400">Tous les biens, surfaces, vocations et visuels présentés ici sont des exemples fictifs de démonstration. Ils ne constituent pas des offres réelles. Les annonces réelles seront créées, vérifiées et publiées exclusivement par COFIS IMMOBILIER.</p>
+            <p className="mt-6 text-[10px] leading-5 text-slate-400">Les fiches de démonstration sont fictives. Les annonces ajoutées depuis l’espace COFIS apparaissent ici uniquement dans le navigateur où elles ont été préparées : cette publication locale ne constitue pas une mise en ligne réelle ni une diffusion aux autres visiteurs. Les annonces réelles seront gérées et publiées exclusivement par COFIS IMMOBILIER.</p>
           </div>
         </div>
 
