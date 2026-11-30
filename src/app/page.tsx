@@ -1,11 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Building2, CheckCircle2, ChevronRight, Headphones, KeyRound, MapPin, Play, ShieldCheck, Sparkles } from "lucide-react";
+import { biensPublics } from "@/lib/donnees/catalogue-public";
 
-const biens = [
-  { id: "terrain-odza", type: "Terrain", operation: "Vente", ville: "Yaoundé · Odza", titre: "Terrain à fort potentiel", detail: "500 m² · Zone résidentielle", prix: "Sur demande", image: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=85", tag: "Terrain" },
-  { id: "villa-bastos", type: "Maison", operation: "Vente", ville: "Yaoundé · Bastos", titre: "Villa contemporaine", detail: "5 chambres · Jardin · Parking", prix: "Sur demande", image: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=85", tag: "Villa" },
-  { id: "appartement-douala", type: "Appartement", operation: "Location", ville: "Douala · Bonapriso", titre: "Appartement lumineux", detail: "3 pièces · Résidence sécurisée", prix: "Sur demande", image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85", tag: "Appartement" }
-];
+const biens = ["terrain-odza", "terrain-ngousso", "villa-bastos"].map((id) => biensPublics.find((bien) => bien.id === id)!).filter(Boolean).map((bien) => ({ id: bien.id, type: bien.categorie, operation: bien.operation, ville: `${bien.ville} · ${bien.quartier}`, titre: bien.titre, detail: bien.detail, prix: bien.prix, image: bien.image, tag: bien.categorie }));
 
 const services = [
   { Icon: Building2, titre: "Vente & location", texte: "Des biens sélectionnés et présentés avec les informations essentielles." },
