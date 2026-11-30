@@ -8,7 +8,7 @@ import { abonnementAnnoncesPubliques, instantaneAnnoncesPubliques, lireBiensPubl
 
 export default function CatalogueBiens() {
   const instantane = useSyncExternalStore(abonnementAnnoncesPubliques, instantaneAnnoncesPubliques, () => "[]");
-  const biensPublies = useMemo(() => { void instantane; return lireBiensPublies(); }, [instantane]);
+  const biensPublies = useMemo(() => instantane === "[]" ? [] : lireBiensPublies(), [instantane]);
   const catalogue = useMemo(() => [...biensPublics, ...biensPublies], [biensPublies]);
   const [recherche, setRecherche] = useState("");
   const [operation, setOperation] = useState("Tous");
