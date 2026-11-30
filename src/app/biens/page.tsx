@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ExternalLink, Heart, MapPin, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Clock3, ExternalLink, Heart, MapPin, Search, SlidersHorizontal } from "lucide-react";
 import { biensPublics, urlCarteIntegree, urlCarteSecteur } from "@/lib/donnees/catalogue-public";
 import { abonnementAnnoncesPubliques, instantaneAnnoncesPubliques, lireBiensPublies } from "@/lib/donnees/annonces-publiques-demo";
 import { abonnementFavoris, basculerFavori, instantaneFavoris, lireFavoris } from "@/lib/donnees/favoris-publics-demo";
@@ -42,7 +42,7 @@ export default function CatalogueBiens() {
       <header className="border-b border-slate-200/80 bg-white">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
           <Link href="/" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-800 font-black text-white">C</span><span><b className="block text-sm tracking-[.18em]">COFIS</b><span className="block text-[9px] font-semibold tracking-[.25em] text-blue-700">IMMOBILIER</span></span></Link>
-          <div className="flex items-center gap-3"><Link href="/biens/recents" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"><ClockIcon/> Récents</Link><Link href="/biens/favoris" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"><Heart size={14}/> Favoris <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-800">{favoris.length}</span></Link><Link href="/connexion" className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">Connexion</Link><Link href="/inscription" className="rounded-lg bg-blue-800 px-4 py-3 text-[11px] font-bold text-white transition hover:bg-blue-900">Espace client</Link></div>
+          <div className="flex items-center gap-3"><Link href="/biens/recents" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"><Clock3 size={14}/> Récents</Link><Link href="/biens/favoris" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"><Heart size={14}/> Favoris <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-800">{favoris.length}</span></Link><Link href="/connexion" className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">Connexion</Link><Link href="/inscription" className="rounded-lg bg-blue-800 px-4 py-3 text-[11px] font-bold text-white transition hover:bg-blue-900">Espace client</Link></div>
         </div>
       </header>
 
@@ -93,6 +93,6 @@ export default function CatalogueBiens() {
   );
 }
 
-function ClockIcon() {\n  return <span aria-hidden="true">◷</span>;\n}\n\nfunction ChevronRightIcon() {
+function ChevronRightIcon() {
   return <ArrowRight className="ml-1 inline transition group-hover:translate-x-1" size={13}/>;
 }
