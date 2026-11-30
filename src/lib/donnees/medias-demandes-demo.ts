@@ -50,7 +50,7 @@ export async function enregistrerMediasDemande(demandeId: string, fichiers: File
       transaction.onerror = () => reject(transaction.error ?? new Error("Enregistrement des fichiers impossible."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Enregistrement des fichiers interrompu."));
     });
-    return medias.map(({ fichier: _fichier, ...media }) => media);
+    return medias.map(media => ({ id: media.id, demandeId: media.demandeId, nom: media.nom, type: media.type, taille: media.taille }));
   } finally {
     base.close();
   }
