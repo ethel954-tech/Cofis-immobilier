@@ -3,8 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, BedDouble, Building2, CheckCircle2, ExternalLink, MapPin, Maximize2, PlayCircle } from "lucide-react";
-import { biensPublics, urlCarteSecteur } from "@/lib/donnees/catalogue-public";
+import { ArrowLeft, ArrowRight, BedDouble, Building2, CheckCircle2, MapPin, Maximize2, PlayCircle } from "lucide-react";
+import { biensPublics } from "@/lib/donnees/catalogue-public";
 
 export default function DetailBien() {
   const params = useParams<{ id: string }>();
