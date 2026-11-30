@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Plus, Search, Pencil, Archive, ClipboardList, ShieldCheck, X, Save, Download } from "lucide-react";
 import { CadreApplication } from "@/components/layout/CadreApplication";
 
@@ -18,21 +18,34 @@ const VIDE: Omit<Annonce, "id" | "creeLe" | "modifieLe"> = {
   description: "", caracteristiques: "", prixIndicatif: "", imageUrl: "",
   statut: "Brouillon", referenceDemande: ""
 };
-function lire(): Annonce[] {
+function lire(valeurBrute: string | null): Annonce[] {
   try {
-    const valeur: unknown = JSON.parse(localStorage.getItem(CLE) ?? "[]");
+    const valeur: unknown = JSON.parse(valeurBrute ?? "[]");
     if (!Array.isArray(valeur)) return [];
     return valeur.filter((v): v is Annonce => !!v && typeof v.id === "string" &&
       typeof v.titre === "string" && typeof v.ville === "string" &&
       (v.statut === "Brouillon" || v.statut === "À valider" || v.statut === "Archivée"));
   } catch { return []; }
 }
+function abonnement(notifier: () => void) {
+  window.addEventListener("storage", notifier);
+  window.addEventListener("cofis-annonces-change", notifier);
+  return () => {
+    window.removeEventListener("storage", notifier);
+    window.removeEventListener("cofis-annonces-change", notifier);
+  };
+}
+function lireBrut(): string | null {
+  if (typeof window === "undefined") return null;
+  try { return window.localStorage.getItem(CLE) ?? "[]"; } catch { return "[]"; }
+}
 const champ = "mt-1.5 h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
 const etiquette = "block text-xs font-semibold text-slate-700";
 
 export default function AnnoncesPage() {
-  const [annonces, setAnnonces] = useState<Annonce[]>([]);
-  const [pret, setPret] = useState(false);
+  const brut = useSyncExternalStore(abonnement, lireBrut, () => null);
+  const annonces = useMemo(() => lire(brut), [brut]);
+  const pret = brut !== null;
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<"Toutes" | StatutAnnonce>("Toutes");
   const [edition, setEdition] = useState<Annonce | null>(null);
@@ -40,9 +53,8 @@ export default function AnnoncesPage() {
   const [formulaire, setFormulaire] = useState(VIDE);
   const [erreur, setErreur] = useState("");
 
-  useEffect(() => { setAnnonces(lire()); setPret(true); }, []);
   function persister(liste: Annonce[]) {
-    try { localStorage.setItem(CLE, JSON.stringify(liste)); setAnnonces(liste); setErreur(""); return true; }
+    try { localStorage.setItem(CLE, JSON.stringify(liste)); window.dispatchEvent(new Event("cofis-annonces-change")); setErreur(""); return true; }
     catch { setErreur("Impossible d’enregistrer les données dans ce navigateur."); return false; }
   }
   function ouvrir(annonce?: Annonce) {
