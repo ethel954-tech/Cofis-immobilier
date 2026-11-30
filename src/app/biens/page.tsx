@@ -18,25 +18,31 @@ export default function CatalogueBiens() {
   const [categorie, setCategorie] = useState("Tous");
   const [ville, setVille] = useState("Toutes");
   const [natureTerrain, setNatureTerrain] = useState("Toutes");
+  const [tri, setTri] = useState("pertinence");
   const [bienCarteId, setBienCarteId] = useState(biensPublics[0]?.id ?? "");
 
-  const resultats = useMemo(() => catalogue.filter((b) =>
-    (operation === "Tous" || b.operation === operation) &&
-    (categorie === "Tous" || b.categorie === categorie) &&
-    (ville === "Toutes" || b.ville === ville) &&
-    (natureTerrain === "Toutes" || b.natureTerrain === natureTerrain) &&
-    `${b.titre} ${b.ville} ${b.quartier} ${b.categorie} ${b.natureTerrain ?? ""} ${b.detail}`.toLowerCase().includes(recherche.toLowerCase())
-  ), [catalogue, recherche, operation, categorie, ville, natureTerrain]);
+  const resultats = useMemo(() => {
+    const filtres = catalogue.filter((b) =>
+      (operation === "Tous" || b.operation === operation) &&
+      (categorie === "Tous" || b.categorie === categorie) &&
+      (ville === "Toutes" || b.ville === ville) &&
+      (natureTerrain === "Toutes" || b.natureTerrain === natureTerrain) &&
+      `${b.titre} ${b.ville} ${b.quartier} ${b.categorie} ${b.natureTerrain ?? ""} ${b.detail}`.toLowerCase().includes(recherche.toLowerCase())
+    );
+    if (tri === "titre") filtres.sort((a,b) => a.titre.localeCompare(b.titre, "fr"));
+    if (tri === "ville") filtres.sort((a,b) => a.ville.localeCompare(b.ville, "fr") || a.titre.localeCompare(b.titre, "fr"));
+    return filtres;
+  }, [catalogue, recherche, operation, categorie, ville, natureTerrain, tri]);
 
   const bienCarte = resultats.find((b) => b.id === bienCarteId) ?? resultats[0];
-  const reinitialiser = () => { setRecherche(""); setOperation("Tous"); setCategorie("Tous"); setVille("Toutes"); setNatureTerrain("Toutes"); };
+  const reinitialiser = () => { setRecherche(""); setOperation("Tous"); setCategorie("Tous"); setVille("Toutes"); setNatureTerrain("Toutes"); setTri("pertinence"); };
 
   return (
     <main className="min-h-screen bg-[#f7f9fc] text-slate-900">
       <header className="border-b border-slate-200/80 bg-white">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
           <Link href="/" className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-800 font-black text-white">C</span><span><b className="block text-sm tracking-[.18em]">COFIS</b><span className="block text-[9px] font-semibold tracking-[.25em] text-blue-700">IMMOBILIER</span></span></Link>
-          <div className="flex items-center gap-3"><Link href="/biens/favoris" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"><Heart size={14}/> Favoris <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-800">{favoris.length}</span></Link><Link href="/connexion" className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">Connexion</Link><Link href="/inscription" className="rounded-lg bg-blue-800 px-4 py-3 text-[11px] font-bold text-white transition hover:bg-blue-900">Espace client</Link></div>
+          <div className="flex items-center gap-3"><Link href="/biens/recents" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"><ClockIcon/> Récents</Link><Link href="/biens/favoris" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"><Heart size={14}/> Favoris <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-800">{favoris.length}</span></Link><Link href="/connexion" className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">Connexion</Link><Link href="/inscription" className="rounded-lg bg-blue-800 px-4 py-3 text-[11px] font-bold text-white transition hover:bg-blue-900">Espace client</Link></div>
         </div>
       </header>
 
@@ -67,7 +73,7 @@ export default function CatalogueBiens() {
           </aside>
 
           <div className="min-w-0">
-            <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-blue-700">À découvrir</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">Les biens disponibles à explorer</h2></div><p className="text-[11px] text-slate-500">{resultats.length} résultat{resultats.length>1?"s":""}</p></div>
+            <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-blue-700">À découvrir</p><h2 className="mt-2 text-2xl font-semibold tracking-tight">Les biens disponibles à explorer</h2></div><div className="flex flex-wrap items-center gap-3"><p className="text-[11px] text-slate-500">{resultats.length} résultat{resultats.length>1?"s":""}</p><label className="flex items-center gap-2 text-[10px] font-semibold text-slate-500">Trier par<select value={tri} onChange={e=>setTri(e.target.value)} className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-[10px] text-slate-700 outline-none focus:border-blue-500"><option value="pertinence">Ordre initial</option><option value="titre">Nom du bien</option><option value="ville">Ville</option></select></label></div></div>
             {resultats.length ? <div className="mt-7 grid gap-6 sm:grid-cols-2">{resultats.map((b)=><article key={b.id} className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10"><Link href={`/biens/${b.id}`} className="block"><div className="relative h-[250px] overflow-hidden bg-slate-100"><div className="absolute inset-0 bg-cover bg-center transition duration-700 group-hover:scale-105" style={{backgroundImage:`url(${b.image})`}}/><div className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-transparent"/><span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-slate-800">{b.operation}</span><span className="absolute bottom-4 left-4 rounded-full bg-slate-950/55 px-3 py-2 text-[9px] font-semibold text-white backdrop-blur">{b.categorie}</span><span className="absolute bottom-4 right-4 flex h-9 w-9 items-center justify-center rounded-full bg-white text-blue-900 transition group-hover:rotate-45"><ArrowUpRight size={16}/></span></div><div className="p-5"><p className="flex items-center gap-1.5 text-[10px] text-slate-400"><MapPin size={12} className="text-blue-700"/>{b.quartier}, {b.ville} <span>· secteur indicatif</span></p><h3 className="mt-3 text-lg font-semibold tracking-tight">{b.titre}</h3><p className="mt-2 text-xs leading-6 text-slate-500">{b.detail}</p>{b.natureTerrain&&<span className="mt-3 inline-flex rounded-md bg-slate-100 px-2 py-1 text-[9px] font-semibold text-slate-600">Vocation : {b.natureTerrain}</span>}<div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4"><span className="text-xs font-bold text-blue-800">{b.prix}</span><span className="text-[10px] font-bold text-slate-400">Voir le détail <ChevronRightIcon/></span></div></div></Link><button type="button" onClick={()=>basculerFavori(b.id)} aria-label={favoris.includes(b.id)?"Retirer des favoris":"Ajouter aux favoris"} aria-pressed={favoris.includes(b.id)} className={`absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition hover:scale-105 ${favoris.includes(b.id)?"bg-blue-800 text-white":"bg-white/95 text-slate-700 hover:text-blue-800"}`}><Heart size={17} fill={favoris.includes(b.id)?"currentColor":"none"}/></button></article>)}</div> : <div className="mt-7 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center"><Search className="mx-auto text-slate-300" size={30}/><h3 className="mt-4 font-semibold">Aucun bien ne correspond à votre recherche</h3><p className="mt-2 text-xs text-slate-500">Essayez de modifier les filtres sélectionnés.</p><button onClick={reinitialiser} className="mt-5 rounded-lg bg-blue-800 px-4 py-3 text-xs font-bold text-white">Effacer les filtres</button></div>}
             <p className="mt-6 text-[10px] leading-5 text-slate-400">Les fiches de démonstration sont fictives. Les annonces ajoutées depuis l’espace COFIS apparaissent ici uniquement dans le navigateur où elles ont été préparées : cette publication locale ne constitue pas une mise en ligne réelle ni une diffusion aux autres visiteurs. Les annonces réelles seront gérées et publiées exclusivement par COFIS IMMOBILIER.</p>
           </div>
@@ -87,6 +93,6 @@ export default function CatalogueBiens() {
   );
 }
 
-function ChevronRightIcon() {
+function ClockIcon() {\n  return <span aria-hidden="true">◷</span>;\n}\n\nfunction ChevronRightIcon() {
   return <ArrowRight className="ml-1 inline transition group-hover:translate-x-1" size={13}/>;
 }
