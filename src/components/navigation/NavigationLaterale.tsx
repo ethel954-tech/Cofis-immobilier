@@ -16,6 +16,7 @@ import {
   UserRoundCog,
   UserCheck,
   MessageSquareText,
+  ClipboardCheck,
   Wallet
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -45,6 +46,7 @@ const elements: ElementNavigation[] = [
   { libelle: "Demandes d’accès", icone: UserCheck, href: "/demandes-acces", groupe: "Administration" },
   { libelle: "Demandes de renseignements", icone: MessageSquareText, href: "/demandes-renseignements", groupe: "Relation client" },
   { libelle: "Biens à prendre en charge", icone: Building2, href: "/biens-a-prendre-en-charge", groupe: "Relation client" },
+  { libelle: "Préparation des annonces", icone: ClipboardCheck, href: "/annonces", groupe: "Catalogue" },
   { libelle: "Équipe & utilisateurs", icone: UserRoundCog, href: "/utilisateurs", groupe: "Administration" },
   { libelle: "Paramètres", icone: Settings2, href: "/parametres", groupe: "Administration" }
 ];
