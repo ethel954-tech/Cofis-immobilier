@@ -20,10 +20,20 @@ type AnnonceLocale = {
 };
 
 const centresVille: Record<string, { latitude: number; longitude: number }> = {
-  "yaoundé": { latitude: 3.848, longitude: 11.502 },
-  "douala": { latitude: 4.051, longitude: 9.767 },
-  "kribi": { latitude: 2.94, longitude: 9.91 }
+  yaounde: { latitude: 3.848, longitude: 11.502 },
+  douala: { latitude: 4.051, longitude: 9.767 },
+  kribi: { latitude: 2.94, longitude: 9.91 }
 };
+
+function normaliser(valeur: string): string {
+  return valeur.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("fr");
+}
+
+function centreVille(ville: string) {
+  const valeur = normaliser(ville);
+  const cle = Object.keys(centresVille).find((nom) => valeur === nom || valeur.startsWith(nom + ",") || valeur.startsWith(nom + " "));
+  return cle ? centresVille[cle] : undefined;
+}
 
 function lireAnnonces(): AnnonceLocale[] {
   if (typeof window === "undefined") return [];
@@ -37,7 +47,7 @@ function lireAnnonces(): AnnonceLocale[] {
       typeof item.ville === "string" && typeof item.quartier === "string" &&
       typeof item.description === "string" && typeof item.caracteristiques === "string" &&
       typeof item.prixIndicatif === "string" && typeof item.imageUrl === "string" &&
-      item.statut === "Publiée"
+      normaliser(item.statut ?? "") === "publiee"
     );
   } catch {
     return [];
@@ -60,25 +70,28 @@ export function instantaneAnnoncesPubliques(): string {
 
 export function lireBiensPublies(): BienPublic[] {
   return lireAnnonces().flatMap((annonce) => {
-    const categorie = annonce.categorie;
+    const categorie = annonce.categorie.trim();
+    const operation = annonce.operation.trim();
     if (!["Terrain", "Maison", "Appartement", "Immeuble"].includes(categorie)) return [];
-    if (annonce.operation !== "Vente" && annonce.operation !== "Location") return [];
-    const centre = centresVille[annonce.ville.trim().toLocaleLowerCase("fr")];
+    if (operation !== "Vente" && operation !== "Location") return [];
+    const centre = centreVille(annonce.ville);
     if (!centre) return [];
-    const image = annonce.imageUrl.startsWith("https://") ? annonce.imageUrl : "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85";
+    const image = annonce.imageUrl.trim().startsWith("https://")
+      ? annonce.imageUrl.trim()
+      : "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85";
     return [{
       id: annonce.id,
       titre: annonce.titre,
       categorie: categorie as BienPublic["categorie"],
-      operation: annonce.operation as BienPublic["operation"],
-      ville: annonce.ville,
-      quartier: annonce.quartier || "Secteur à préciser",
-      detail: annonce.caracteristiques || "Informations complémentaires sur demande",
-      prix: annonce.prixIndicatif || "Sur demande",
+      operation: operation as BienPublic["operation"],
+      ville: annonce.ville.trim(),
+      quartier: annonce.quartier.trim() || "Secteur à préciser",
+      detail: annonce.caracteristiques.trim() || "Informations complémentaires sur demande",
+      prix: annonce.prixIndicatif.trim() || "Sur demande",
       image,
-      description: annonce.description || "Informations complémentaires disponibles auprès de COFIS.",
-      surface: annonce.caracteristiques || "À confirmer",
-      pieces: annonce.caracteristiques || "À confirmer",
+      description: annonce.description.trim() || "Informations complémentaires disponibles auprès de COFIS.",
+      surface: annonce.caracteristiques.trim() || "À confirmer",
+      pieces: annonce.caracteristiques.trim() || "À confirmer",
       images: [image, image, image],
       localisationApproximative: centre,
       demo: true
