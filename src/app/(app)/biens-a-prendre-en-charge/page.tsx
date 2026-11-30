@@ -1,14 +1,16 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Building2, Clock3, Mail, MapPin, Phone, Search, ShieldCheck, X } from "lucide-react";
 import { CadreApplication } from "@/components/layout/CadreApplication";
+import { chargerMediasDemande } from "@/lib/donnees/medias-demandes-demo";
 
 type Statut = "Nouvelle" | "En cours" | "Clôturée";
 type Demande = {
   id: string; nom: string; email: string; telephone: string; ville: string;
   quartier: string; typeBien: string; operation: string; description: string;
   statut: Statut; dateSoumission: string;
+  medias?: { id: string; nom: string; type: string; taille: number }[];
 };
 const CLE = "cofis_demandes_prise_en_charge_demo_v1";
 
@@ -51,7 +53,34 @@ export default function DemandesPriseEnChargePage() {
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<"Toutes" | Statut>("Toutes");
   const [selection, setSelection] = useState<Demande | null>(null);
+  const [medias, setMedias] = useState<{ id: string; nom: string; type: string; taille: number; url: string }[]>([]);
+  const [chargementMedias, setChargementMedias] = useState(false);
   const initialise = brut !== null;
+
+  useEffect(() => {
+    let actif = true;
+    const urls: string[] = [];
+    setMedias([]);
+    if (!selection) return;
+    setChargementMedias(true);
+    chargerMediasDemande(selection.id).then(fichiers => {
+      if (!actif) return;
+      const affichage = fichiers.map(fichier => {
+        const url = URL.createObjectURL(fichier.fichier);
+        urls.push(url);
+        return { id: fichier.id, nom: fichier.nom, type: fichier.type, taille: fichier.taille, url };
+      });
+      setMedias(affichage);
+    }).catch(() => {
+      if (actif) setMedias([]);
+    }).finally(() => {
+      if (actif) setChargementMedias(false);
+    });
+    return () => {
+      actif = false;
+      urls.forEach(url => URL.revokeObjectURL(url));
+    };
+  }, [selection?.id]);
 
   const filtrees = useMemo(() => {
     const terme = recherche.trim().toLocaleLowerCase("fr");
@@ -89,6 +118,7 @@ export default function DemandesPriseEnChargePage() {
       {selection&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setSelection(null);}}><section role="dialog" aria-modal="true" aria-labelledby="titre-prise-en-charge" className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"><div className="flex items-start justify-between gap-4"><div><p className="text-[10px] font-bold uppercase tracking-widest text-blue-700">Dossier {selection.id}</p><h3 id="titre-prise-en-charge" className="mt-2 text-xl font-semibold text-slate-950">{selection.nom}</h3></div><button type="button" onClick={()=>setSelection(null)} aria-label="Fermer" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={18}/></button></div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2"><p className="flex items-center gap-2 text-sm text-slate-700"><Mail size={15} className="text-slate-400"/>{selection.email}</p><p className="flex items-center gap-2 text-sm text-slate-700"><Phone size={15} className="text-slate-400"/>{selection.telephone}</p><p className="flex items-center gap-2 text-sm text-slate-700"><MapPin size={15} className="text-slate-400"/>{selection.quartier ? selection.quartier+", " : ""}{selection.ville}</p><p className="flex items-center gap-2 text-sm text-slate-700"><Building2 size={15} className="text-slate-400"/>{selection.typeBien} · {selection.operation}</p></div>
         {selection.description&&<div className="mt-5 rounded-xl bg-slate-50 p-4"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Informations complémentaires</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{selection.description}</p></div>}
+        <div className="mt-5 rounded-xl border border-slate-200 p-4"><p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Photos et vidéos transmises</p>{chargementMedias?<p className="mt-2 text-xs text-slate-400">Chargement des fichiers…</p>:medias.length===0?<p className="mt-2 text-xs text-slate-400">Aucun fichier joint à cette demande.</p>:<ul className="mt-3 space-y-2">{medias.map(media=><li key={media.id} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2"><span className="min-w-0"><span className="block truncate text-xs font-medium text-slate-700">{media.nom}</span><span className="text-[10px] text-slate-400">{media.type.startsWith("video/")?"Vidéo":"Photo"} · {(media.taille/1024/1024).toFixed(1)} Mo</span></span><a href={media.url} target="_blank" rel="noreferrer" className="shrink-0 text-xs font-semibold text-blue-700 hover:underline">Ouvrir</a></li>)}</ul>}<p className="mt-3 text-[10px] leading-5 text-amber-700">Les pièces jointes sont enregistrées dans le stockage local de ce navigateur de démonstration, pas sur un serveur COFIS.</p></div>
         <p className="mt-5 flex items-center gap-2 text-[10px] text-slate-400"><Clock3 size={13}/> Soumise le {dateLisible(selection.dateSoumission)}</p>
         <div className="mt-6 flex flex-wrap justify-end gap-2"><button type="button" onClick={()=>setSelection(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600">Fermer</button>{selection.statut!=="Clôturée"&&<button type="button" onClick={()=>changerStatut(selection,selection.statut==="Nouvelle"?"En cours":"Clôturée")} className="rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-800">{selection.statut==="Nouvelle"?"Prendre en charge":"Clôturer la demande"}</button>}</div>
       </section></div>}
