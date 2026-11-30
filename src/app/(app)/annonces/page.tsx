@@ -48,7 +48,9 @@ export default function AnnoncesPage() {
   const pret = brut !== null;
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<"Toutes" | StatutAnnonce>("Toutes");
-  const [edition, setEdition] = useState<Annonce | null>(null);\n  const [apercu, setApercu] = useState<Annonce | null>(null);\n  const [demandesDisponibles, setDemandesDisponibles] = useState<{id:string;nom:string;ville:string;quartier:string;typeBien:string;operation:string;description:string}[]>([]);
+  const [edition, setEdition] = useState<Annonce | null>(null);
+  const [apercu, setApercu] = useState<Annonce | null>(null);
+  const [demandesDisponibles, setDemandesDisponibles] = useState<{id:string;nom:string;ville:string;quartier:string;typeBien:string;operation:string;description:string}[]>([]);
   const [modalOuvert, setModalOuvert] = useState(false);
   const [formulaire, setFormulaire] = useState(VIDE);
   const [erreur, setErreur] = useState("");
@@ -67,6 +69,29 @@ export default function AnnoncesPage() {
       imageUrl: annonce.imageUrl, statut: annonce.statut, referenceDemande: annonce.referenceDemande
     } : { ...VIDE });
     setErreur("");
+    try {
+      const brutDemandes: unknown = JSON.parse(localStorage.getItem("cofis_demandes_prise_en_charge_demo_v1") ?? "[]");
+      setDemandesDisponibles(Array.isArray(brutDemandes) ? brutDemandes.filter((d): d is {id:string;nom:string;ville:string;quartier:string;typeBien:string;operation:string;description:string} => !!d && typeof d.id==="string" && typeof d.nom==="string" && typeof d.ville==="string" && typeof d.quartier==="string" && typeof d.typeBien==="string" && typeof d.operation==="string" && typeof d.description==="string") : []);
+    } catch { setDemandesDisponibles([]); }
+  }
+  function importerDemande(id: string) {
+    const demande = demandesDisponibles.find(d => d.id === id);
+    if (!demande) return;
+    const categories: Categorie[] = ["Terrain","Maison","Appartement","Immeuble","Local commercial","Autre"];
+    const operations: Operation[] = ["Vente","Location","Gestion locative"];
+    setFormulaire(prev => ({
+      ...prev,
+      titre: prev.titre || demande.typeBien + " — " + demande.ville,
+      categorie: categories.includes(demande.typeBien as Categorie) ? demande.typeBien as Categorie : "Autre",
+      operation: operations.includes(demande.operation as Operation) ? demande.operation as Operation : "Vente",
+      ville: demande.ville, quartier: demande.quartier, description: demande.description,
+      referenceDemande: demande.id
+    }));
+  }
+  function dupliquer(annonce: Annonce) {
+    const maintenant = new Date().toISOString();
+    const copie = {...annonce, id:"ANN-DEMO-" + Date.now(), titre:annonce.titre + " (copie)", statut:"Brouillon" as const, creeLe:maintenant, modifieLe:maintenant};
+    if (persister([copie,...annonces])) setApercu(null);
   }
   function enregistrer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
